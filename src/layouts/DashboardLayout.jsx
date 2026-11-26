@@ -42,6 +42,7 @@ const SECTIONS = [
       { to: '/admin/courses', label: 'portalNav.courses', icon: FolderOpen },
       { to: '/admin/categories', label: 'portalNav.categories', icon: Tags },
       { to: '/admin/homepage', label: 'portalNav.homepage', icon: PanelsTopLeft },
+      { to: '/admin/featured-teachers', label: 'portalNav.featuredTeachers', icon: GraduationCap },
       { to: '/admin/videos', label: 'portalNav.youtubeVideos', icon: CirclePlay },
       { to: '/admin/blog', label: 'portalNav.blog', icon: FileText },
       { to: '/admin/announcements', label: 'portalNav.announcements', icon: Megaphone },

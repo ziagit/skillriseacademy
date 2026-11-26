@@ -136,6 +136,20 @@ export function AdminVideos() {
   )
 }
 
+export function AdminFeaturedTeachers() {
+  const { t } = useI18n()
+  return (
+    <>
+      <PageHeader
+        title={t('portalNav.featuredTeachers')}
+        description={t('admin.home.hints.featuredTeachers')}
+        actions={<Button href="/" target="_blank" rel="noreferrer" variant="outline"><ExternalLink className="h-4 w-4" /> {t('admin.home.view')}</Button>}
+      />
+      <ContentTab key="featuredTeachers" tab="featuredTeachers" showHint={false} {...CONTENT.featuredTeachers} />
+    </>
+  )
+}
+
 function ContentTab({ tab, table, icon: Icon, defaults, fields, Row, showHint = true }) {
   const { t } = useI18n()
   const confirm = useConfirm()

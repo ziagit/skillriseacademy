@@ -141,6 +141,7 @@ export default {
     blog: 'Blog',
     messages: 'Messages',
     homepage: 'Home page',
+    featuredTeachers: 'Featured teachers',
     youtubeVideos: 'YouTube videos',
     siteSettings: 'Site settings',
     browseCourses: 'Browse courses',

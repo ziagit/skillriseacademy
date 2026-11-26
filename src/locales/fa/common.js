@@ -141,6 +141,7 @@ export default {
     blog: 'وبلاگ',
     messages: 'پیام‌ها',
     homepage: 'صفحهٔ اصلی',
+    featuredTeachers: 'استادان ویژه',
     youtubeVideos: 'ویدیوهای یوتیوب',
     siteSettings: 'تنظیمات سایت',
     browseCourses: 'مرور کورس‌ها',
