@@ -23,27 +23,42 @@ export function Logo({ className, light = false }) {
   )
 }
 
-// Cycles to the next language; with two languages it reads as "switch to فارسی / English".
+// Displays both supported languages side by side.
 export function LanguageSwitcher({ className, light = false }) {
   const { lang, setLang, t } = useI18n()
   const codes = Object.keys(LANGUAGES)
-  const next = codes[(codes.indexOf(lang) + 1) % codes.length]
   return (
-    <button
-      type="button"
-      onClick={() => setLang(next)}
-      lang={next}
-      title={t('common.switchLanguage')}
-      aria-label={`${t('common.switchLanguage')}: ${LANGUAGES[next].label}`}
+    <div
+      role="group"
+      aria-label={t('common.switchLanguage')}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition',
-        light ? 'text-slate-300 hover:bg-white/10 hover:text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+        'inline-flex h-8 items-center rounded-lg text-xs font-semibold',
+        light ? 'text-slate-300' : 'text-slate-600',
         className,
       )}
     >
-      <Languages className="h-4 w-4" />
-      {LANGUAGES[next].label}
-    </button>
+      {codes.map((code) => (
+        <button
+          key={code}
+          type="button"
+          onClick={() => setLang(code)}
+          lang={code}
+          aria-current={lang === code ? 'true' : undefined}
+          className={cn(
+            'h-8 px-2.5 transition',
+            lang === code
+              ? light
+                ? 'rounded-lg bg-white/15 text-white'
+                : 'rounded-lg bg-slate-100 text-slate-900'
+              : light
+                ? 'hover:text-white'
+                : 'hover:text-slate-900',
+          )}
+        >
+          {LANGUAGES[code].label}
+        </button>
+      ))}
+    </div>
   )
 }
 

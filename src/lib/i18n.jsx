@@ -4,7 +4,7 @@ import fa from '../locales/fa/index.js'
 
 export const LANGUAGES = {
   en: { label: 'English', dir: 'ltr', locale: 'en-US', messages: en },
-  fa: { label: 'فارسی', dir: 'rtl', locale: 'fa-IR', messages: fa },
+  fa: { label: 'دری', dir: 'rtl', locale: 'fa-IR', messages: fa },
 }
 export const DEFAULT_LANG = 'en'
 const STORAGE_KEY = 'skillrise.lang'
