@@ -21,6 +21,7 @@ export default {
     number: '{n}',
     all: 'همه',
     none: 'هیچ‌کدام',
+    more: 'بیشتر',
     actions: 'عملیات',
   },
   errors: {

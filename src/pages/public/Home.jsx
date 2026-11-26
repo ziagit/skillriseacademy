@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight, Award, BadgeCheck, BookOpen, ChevronDown, ChevronLeft, ChevronRight, CirclePlay, GraduationCap, Heart, Quote,
-  Star, Users, X,
+  Share2, Star, Users, X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
@@ -584,8 +584,43 @@ function YouTubeVideos() {
   const { trackRef, active, stops, goTo, onScroll } = useCarouselTrack(dir, items.length)
   const [paused, setPaused] = useState(false)
   const [selectedIndex, setSelectedIndex] = useState(null)
+  const [shareVideo, setShareVideo] = useState(null)
+  const [copied, setCopied] = useState(false)
   const desktopCarousel = items.length > 3
   const selectedVideo = selectedIndex === null ? null : items[selectedIndex]
+
+  const copyVideoLink = async (video) => {
+    const shareUrl = window.location.href
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+    } catch {
+      const input = document.createElement('textarea')
+      input.value = shareUrl
+      input.style.position = 'fixed'
+      input.style.opacity = '0'
+      document.body.appendChild(input)
+      input.select()
+      document.execCommand('copy')
+      input.remove()
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 2000)
+  }
+
+  const nativeShare = async (video) => {
+    const shareUrl = window.location.href
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: video.title, text: video.title, url: shareUrl })
+        return
+      } catch (error) {
+        if (error?.name === 'AbortError') return
+      }
+    }
+    await copyVideoLink(video)
+  }
+
+  const openShareLink = (url) => window.open(url, '_blank', 'noopener,noreferrer,width=720,height=600')
 
   const closeViewer = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen?.()
@@ -676,6 +711,14 @@ function YouTubeVideos() {
                   </div>
                   <h3 dir="auto" className="mt-3 font-semibold text-slate-900">{video.title}</h3>
                   {video.channel && <p dir="auto" className="mt-1 text-sm text-slate-500">{video.channel}</p>}
+                  <button
+                    type="button"
+                    onClick={() => { setCopied(false); setShareVideo(video) }}
+                    className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
+                  >
+                    <Share2 className="h-4 w-4" />
+                    {t('home.videos.share')}
+                  </button>
                 </article>
               )
             })}
@@ -727,6 +770,15 @@ function YouTubeVideos() {
         >
           <button
             type="button"
+            onClick={() => { setCopied(false); setShareVideo(selectedVideo) }}
+            aria-label={t('home.videos.share')}
+            className="absolute end-16 top-3 z-10 flex h-10 items-center gap-2 rounded-full bg-black/60 px-3 text-sm font-semibold text-white hover:bg-black/80"
+          >
+            <Share2 className="h-5 w-5" />
+            <span className="hidden sm:inline">{t('home.videos.share')}</span>
+          </button>
+          <button
+            type="button"
             onClick={closeViewer}
             aria-label={t('common.close')}
             className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
@@ -743,6 +795,77 @@ function YouTubeVideos() {
           />
         </div>
       )}
+      <Modal
+        open={!!shareVideo}
+        onClose={() => setShareVideo(null)}
+        title={t('home.videos.shareTitle')}
+        size="sm"
+      >
+        {shareVideo && (
+          <div className="space-y-4">
+            <p dir="auto" className="text-sm font-semibold text-slate-800">{shareVideo.title}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => openShareLink(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`)}
+                className="rounded-lg border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50"
+              >
+                Facebook
+              </button>
+              <button
+                type="button"
+                onClick={() => openShareLink(`https://wa.me/?text=${encodeURIComponent(`${shareVideo.title} ${window.location.href}`)}`)}
+                className="rounded-lg border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50"
+              >
+                WhatsApp
+              </button>
+              <button
+                type="button"
+                onClick={() => openShareLink(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareVideo.title)}&url=${encodeURIComponent(window.location.href)}`)}
+                className="rounded-lg border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-slate-400 hover:bg-slate-50"
+              >
+                X
+              </button>
+              <button
+                type="button"
+                onClick={() => openShareLink(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(shareVideo.title)}`)}
+                className="rounded-lg border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-sky-300 hover:bg-sky-50"
+              >
+                Telegram
+              </button>
+              <button
+                type="button"
+                onClick={() => nativeShare(shareVideo)}
+                className="rounded-lg border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-pink-300 hover:bg-pink-50"
+              >
+                Instagram
+              </button>
+              <button
+                type="button"
+                onClick={() => nativeShare(shareVideo)}
+                className="rounded-lg border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-slate-400 hover:bg-slate-50"
+              >
+                TikTok
+              </button>
+              <button
+                type="button"
+                onClick={() => nativeShare(shareVideo)}
+                className="rounded-lg border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-brand-300 hover:bg-brand-50"
+              >
+                {t('common.more')}
+              </button>
+              <button
+                type="button"
+                onClick={() => copyVideoLink(shareVideo)}
+                className="rounded-lg border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-brand-300 hover:bg-brand-50"
+              >
+                {copied ? t('common.copied') : t('home.videos.copyLink')}
+              </button>
+            </div>
+            <p className="break-all rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500" dir="ltr">{window.location.href}</p>
+          </div>
+        )}
+      </Modal>
     </section>
   )
 }

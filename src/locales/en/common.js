@@ -21,6 +21,7 @@ export default {
     number: '{n}',
     all: 'All',
     none: 'None',
+    more: 'More',
     actions: 'Actions',
   },
   errors: {
