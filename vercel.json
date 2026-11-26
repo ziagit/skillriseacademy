@@ -1,3 +1,6 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/share/video/:id", "destination": "/api/share-video?id=:id" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }

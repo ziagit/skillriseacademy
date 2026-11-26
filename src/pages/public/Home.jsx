@@ -500,6 +500,7 @@ function Organizations({ orgs }) {
   if (!orgs?.length) return null
   return (
     <section
+      id="youtube-videos"
       className={SECTION}
       aria-roledescription="carousel"
       aria-label={t('home.partners.carousel')}
@@ -588,9 +589,18 @@ function YouTubeVideos() {
   const [copied, setCopied] = useState(false)
   const desktopCarousel = items.length > 3
   const selectedVideo = selectedIndex === null ? null : items[selectedIndex]
+  const getShareUrl = (video) => `${window.location.origin}/share/video/${encodeURIComponent(video.id)}`
+
+  useEffect(() => {
+    if (!items.length) return
+    const sharedId = new URLSearchParams(window.location.search).get('video')
+    if (!sharedId) return
+    const index = items.findIndex((video) => String(video.id) === sharedId)
+    if (index >= 0) setSelectedIndex(index)
+  }, [items])
 
   const copyVideoLink = async (video) => {
-    const shareUrl = window.location.href
+    const shareUrl = getShareUrl(video)
     try {
       await navigator.clipboard.writeText(shareUrl)
     } catch {
@@ -608,7 +618,7 @@ function YouTubeVideos() {
   }
 
   const nativeShare = async (video) => {
-    const shareUrl = window.location.href
+    const shareUrl = getShareUrl(video)
     if (navigator.share) {
       try {
         await navigator.share({ title: video.title, text: video.title, url: shareUrl })
@@ -807,28 +817,28 @@ function YouTubeVideos() {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => openShareLink(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`)}
+                onClick={() => openShareLink(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getShareUrl(shareVideo))}`)}
                 className="rounded-lg border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50"
               >
                 Facebook
               </button>
               <button
                 type="button"
-                onClick={() => openShareLink(`https://wa.me/?text=${encodeURIComponent(`${shareVideo.title} ${window.location.href}`)}`)}
+                onClick={() => openShareLink(`https://wa.me/?text=${encodeURIComponent(getShareUrl(shareVideo))}`)}
                 className="rounded-lg border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50"
               >
                 WhatsApp
               </button>
               <button
                 type="button"
-                onClick={() => openShareLink(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareVideo.title)}&url=${encodeURIComponent(window.location.href)}`)}
+                onClick={() => openShareLink(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareVideo.title)}&url=${encodeURIComponent(getShareUrl(shareVideo))}`)}
                 className="rounded-lg border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-slate-400 hover:bg-slate-50"
               >
                 X
               </button>
               <button
                 type="button"
-                onClick={() => openShareLink(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(shareVideo.title)}`)}
+                onClick={() => openShareLink(`https://t.me/share/url?url=${encodeURIComponent(getShareUrl(shareVideo))}&text=${encodeURIComponent(shareVideo.title)}`)}
                 className="rounded-lg border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-sky-300 hover:bg-sky-50"
               >
                 Telegram
@@ -862,7 +872,7 @@ function YouTubeVideos() {
                 {copied ? t('common.copied') : t('home.videos.copyLink')}
               </button>
             </div>
-            <p className="break-all rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500" dir="ltr">{window.location.href}</p>
+            <p className="break-all rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500" dir="ltr">{getShareUrl(shareVideo)}</p>
           </div>
         )}
       </Modal>
