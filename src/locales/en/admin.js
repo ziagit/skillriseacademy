@@ -108,6 +108,17 @@ export default {
       slugHint: 'Used in URLs:',
       icon: 'Icon',
       color: 'Color',
+      homeSection: {
+        title: 'Home page category section',
+        description: 'Edit the section heading and intro. The category cards, icons, colors and display order are managed in the list below.',
+        show: 'Show this section on the home page',
+        titleField: 'Section title',
+        descriptionField: 'Section description',
+        buttonField: 'Button label',
+        linkField: 'Button link',
+        linkHint: 'Use an internal path such as /courses.',
+        invalidUrl: 'Enter a valid internal path beginning with /.',
+      },
     },
     blog: {
       description: 'Moderate posts written by teachers, or publish your own.',

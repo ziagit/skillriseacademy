@@ -80,7 +80,7 @@ export default {
     categories: {
       description: 'یک مسیر انتخاب کنید و همین امروز شروع کنید. هر کورس طوری طراحی شده که به شما در کسب درآمد، خلق و رشد کمک کند.',
       all: 'همهٔ کورس‌ها',
-      exploreTitle: 'دسته‌بندی‌های بیشتر',
+      exploreTitle: 'برنامه‌های آموزشی رایگان ما را ببینید',
       courseCount: '{count} کورس',
     },
     featured: {

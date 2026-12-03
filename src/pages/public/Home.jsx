@@ -377,12 +377,18 @@ function ImpactStats() {
 }
 
 function ExploreCategories({ courses }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const { settings } = useSettings()
   const categories = useCategories()
   const counts = courses.reduce((acc, c) => ({ ...acc, [c.category?.slug]: (acc[c.category?.slug] || 0) + 1 }), {})
+  if (settings.home_categories_enabled === 'false') return null
+  const title = settings[`home_categories_title_${lang}`] || t('home.categories.exploreTitle')
+  const description = settings[`home_categories_description_${lang}`] || t('home.categories.description')
+  const button = settings[`home_categories_button_${lang}`] || t('home.categories.all')
+  const buttonUrl = settings.home_categories_button_url || '/courses'
   return (
     <section className={SECTION}>
-      <SectionHeading title={t('home.categories.exploreTitle')} description={t('home.categories.description')} action={<ViewAll to="/courses">{t('home.categories.all')}</ViewAll>} />
+      <SectionHeading title={title} description={description} action={<ViewAll to={buttonUrl}>{button}</ViewAll>} />
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 md:hidden">
         {categories.map((cat) => (
           <Link key={cat.slug} to={`/courses?category=${cat.slug}`} className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-brand-50 px-4 text-sm font-medium text-slate-900 transition hover:bg-brand-100">

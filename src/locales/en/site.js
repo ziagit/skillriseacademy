@@ -80,7 +80,7 @@ export default {
     categories: {
       description: 'Pick a track and start today. Every course is designed to help you earn, create or grow.',
       all: 'All courses',
-      exploreTitle: 'Explore categories',
+      exploreTitle: 'Explore Our Free Learning Programs',
       courseCount: { one: '{count} course', other: '{count} courses' },
     },
     featured: {
