@@ -6,6 +6,7 @@ import {
   Share2, Star, Users, X, ZoomIn,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { useSettings } from '../../context/SettingsContext'
 import { supabase } from '../../lib/supabase'
 import { unwrap, useQuery } from '../../lib/useQuery'
 import { SLIDE_THEMES } from '../../lib/constants'
