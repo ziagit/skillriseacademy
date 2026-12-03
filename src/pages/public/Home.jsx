@@ -1088,7 +1088,7 @@ function Teachers({ counts }) {
               )}
             </div>
             <div className="relative mt-2 w-full px-8 text-center">
-              <h3 dir="auto" className="w-full truncate text-center font-semibold text-slate-900">{p.full_name}</h3>
+              <h3 dir="auto" className="w-full truncate text-center text-xl font-extrabold leading-snug text-slate-900">{p.full_name}</h3>
               <div className="absolute end-0 top-0">
                 <button
                   type="button"
