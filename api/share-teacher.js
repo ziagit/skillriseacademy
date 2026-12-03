@@ -70,6 +70,7 @@ export default async function handler(request, response) {
   const description = escapeHtml(teacher.headline || (featuredId ? teacher.name : teacher.full_name))
   const image = escapeHtml(absoluteImageUrl(featuredId ? teacher.photo_url : teacher.avatar_url, origin))
   const shareUrl = `${origin}/share/teacher/${encodeURIComponent(id)}`
+  const destination = `/#teacher-${encodeURIComponent(id)}`
 
   response.setHeader('Content-Type', 'text/html; charset=utf-8')
   response.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300')
@@ -91,29 +92,10 @@ export default async function handler(request, response) {
     <meta name="twitter:title" content="${title}" />
     <meta name="twitter:description" content="${description}" />
     <meta name="twitter:image" content="${image}" />
-    <style>
-      * { box-sizing: border-box; }
-      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #f8fafc; color: #0f172a; font-family: Arial, sans-serif; }
-      main { width: min(100%, 560px); overflow: hidden; border: 1px solid #e2e8f0; border-radius: 16px; background: #fff; box-shadow: 0 12px 32px rgb(15 23 42 / 10%); }
-      img { display: block; width: 100%; max-height: 560px; object-fit: cover; background: #f1f5f9; }
-      section { padding: 24px; }
-      .brand { margin: 0 0 8px; color: #0056d2; font-size: 13px; font-weight: 700; }
-      h1 { margin: 0; font-size: clamp(24px, 6vw, 32px); line-height: 1.2; }
-      .headline { margin: 12px 0 0; color: #475569; font-size: 16px; line-height: 1.6; }
-      .home { display: inline-block; margin-top: 20px; color: #0056d2; font-size: 14px; font-weight: 700; text-decoration: none; }
-      .home:hover { text-decoration: underline; }
-    </style>
   </head>
   <body>
-    <main>
-      <img src="${image}" alt="${title}" />
-      <section>
-        <p class="brand">SkillRise Academy · Teacher</p>
-        <h1>${title}</h1>
-        <p class="headline">${description}</p>
-        <a class="home" href="/">SkillRise Academy</a>
-      </section>
-    </main>
+    <a href="${escapeHtml(destination)}">Open ${title} on SkillRise Academy</a>
+    <script>window.location.replace('${destination}')</script>
   </body>
 </html>`)
 }

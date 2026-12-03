@@ -890,8 +890,20 @@ function Teachers({ counts }) {
     isFeatured: true,
   }))
   const teachers = [...featuredTeachers, ...profileTeachers].slice(0, 8)
-  const { trackRef, active, stops, goTo, onScroll } = useCarouselTrack(dir, teachers.length)
-  const cardBasis = teachers.length === 2 ? 'sm:basis-[52%] md:basis-[52%] xl:basis-[52%]' : 'sm:basis-[40%] md:basis-[34%] xl:basis-[26%]'
+  const teacherHash = window.location.hash.match(/^#teacher-(.+)$/)?.[1]
+  const selectedTeacher = teacherHash
+    ? teachers.find((teacher) => encodeURIComponent(teacher.id) === teacherHash)
+    : null
+  const visibleTeachers = teacherHash ? (selectedTeacher ? [selectedTeacher] : []) : teachers
+  const { trackRef, active, stops, goTo, onScroll } = useCarouselTrack(dir, visibleTeachers.length)
+  const cardBasis = visibleTeachers.length === 2 ? 'sm:basis-[52%] md:basis-[52%] xl:basis-[52%]' : 'sm:basis-[40%] md:basis-[34%] xl:basis-[26%]'
+
+  useEffect(() => {
+    if (!selectedTeacher) return
+    window.requestAnimationFrame(() => {
+      document.getElementById(`teacher-${encodeURIComponent(selectedTeacher.id)}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }, [selectedTeacher?.id])
 
   useEffect(() => {
     if (paused || stops.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -988,7 +1000,7 @@ function Teachers({ counts }) {
     await copyTeacherLink(teacher)
   }
 
-  if (!teachers.length) return null
+  if (!visibleTeachers.length) return null
   return (
     <>
     <section
@@ -1007,8 +1019,8 @@ function Teachers({ counts }) {
         dir={dir}
         className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:-mx-6 sm:px-6 md:mx-0 md:px-0"
       >
-        {teachers.map((p, index) => (
-          <article key={p.id} role="group" aria-roledescription="slide" aria-label={t('home.teachers.slide', { n: index + 1, total: teachers.length })} className={cn('flex shrink-0 basis-full snap-start flex-col rounded-lg border border-slate-200 bg-white p-4 text-center transition hover:shadow-lift', cardBasis)}>
+        {visibleTeachers.map((p, index) => (
+          <article id={`teacher-${encodeURIComponent(p.id)}`} key={p.id} role="group" aria-roledescription="slide" aria-label={t('home.teachers.slide', { n: index + 1, total: visibleTeachers.length })} className={cn('flex shrink-0 basis-full snap-start flex-col rounded-lg border border-slate-200 bg-white p-4 text-center transition hover:shadow-lift', cardBasis)}>
             <div className="relative w-full">
               {toYouTubeEmbedUrl(p.youtube_url) ? (
                 <>
