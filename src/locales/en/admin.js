@@ -151,6 +151,11 @@ export default {
         featuredTeachers: 'Add a name, photo and introduction to feature someone in “Learn from our teachers”. No account or course is required.',
         teachers: 'Teachers with at least one published course appear on the home page, most learners first. Untick a teacher to hide them.',
       },
+      reorderFeaturedTeachers: {
+        dragHint: 'Drag the grip to change the order of featured teachers.',
+        dragTeacher: 'Drag to reorder featured teacher',
+        saved: 'Featured teacher order saved.',
+      },
       new: { slides: 'New slide', partners: 'New partner', reviews: 'New review', faqs: 'New question', videos: 'New YouTube video', featuredTeachers: 'Add featured teacher' },
       edit: { slides: 'Edit slide', partners: 'Edit partner', reviews: 'Edit review', faqs: 'Edit question', videos: 'Edit YouTube video', featuredTeachers: 'Edit featured teacher', teachers: 'Edit teacher' },
       empty: 'Nothing here yet',

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Building2, CircleHelp, CirclePlay, ExternalLink, Eye, EyeOff, GraduationCap, Images, MessageSquareQuote, Pencil, Plus, Star, Trash2 } from 'lucide-react'
+import { Building2, CircleHelp, CirclePlay, ExternalLink, Eye, EyeOff, GraduationCap, GripVertical, Images, MessageSquareQuote, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { unwrap, useQuery } from '../../lib/useQuery'
 import { SLIDE_ARTS, SLIDE_THEMES } from '../../lib/constants'
@@ -154,7 +154,11 @@ function ContentTab({ tab, table, icon: Icon, defaults, fields, Row, showHint = 
   const { t } = useI18n()
   const confirm = useConfirm()
   const [modal, setModal] = useState(null)
-  const { data, loading, error, reload } = useQuery(
+  const [draggedItemId, setDraggedItemId] = useState(null)
+  const [dragTargetItemId, setDragTargetItemId] = useState(null)
+  const [reordering, setReordering] = useState(false)
+  const isFeaturedTeachers = tab === 'featuredTeachers'
+  const { data, loading, error, reload, setData } = useQuery(
     async () => unwrap(await supabase.from(table).select('*').order('sort_order').order('created_at')),
     [table],
   )
@@ -172,6 +176,37 @@ function ContentTab({ tab, table, icon: Icon, defaults, fields, Row, showHint = 
     reload()
   }
 
+  const reorderFeaturedTeachers = async (event, targetId, items) => {
+    event.preventDefault()
+    if (!isFeaturedTeachers || reordering) return
+    const sourceId = event.dataTransfer.getData('text/plain') || draggedItemId
+    const fromIndex = items.findIndex((item) => item.id === sourceId)
+    const toIndex = items.findIndex((item) => item.id === targetId)
+    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return
+
+    const reordered = [...items]
+    const [movedItem] = reordered.splice(fromIndex, 1)
+    reordered.splice(toIndex, 0, movedItem)
+    const orderedItems = reordered.map((item, index) => ({ ...item, sort_order: index + 1 }))
+    setReordering(true)
+    setData(orderedItems)
+    try {
+      const results = await Promise.all(
+        orderedItems.map((item) => supabase.from(table).update({ sort_order: item.sort_order }).eq('id', item.id)),
+      )
+      const failedUpdate = results.find((result) => result.error)
+      if (failedUpdate?.error) throw failedUpdate.error
+      toast.success(t('admin.home.reorderFeaturedTeachers.saved'))
+    } catch (reorderError) {
+      toast.error(errorMessage(reorderError))
+      await reload()
+    } finally {
+      setReordering(false)
+      setDraggedItemId(null)
+      setDragTargetItemId(null)
+    }
+  }
+
   if (loading) return <PageLoader />
   if (error) {
     const missingVideosTable = tab === 'videos' && (error.code === 'PGRST205' || error.message?.includes('home_videos'))
@@ -184,7 +219,7 @@ function ContentTab({ tab, table, icon: Icon, defaults, fields, Row, showHint = 
   return (
     <>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {showHint && <p className="text-sm text-slate-500">{t(`admin.home.hints.${tab}`)}</p>}
+        {(showHint || isFeaturedTeachers) && <p className="text-sm text-slate-500">{isFeaturedTeachers ? t('admin.home.reorderFeaturedTeachers.dragHint') : t(`admin.home.hints.${tab}`)}</p>}
         <Button onClick={add} className="shrink-0"><Plus className="h-4 w-4" /> {t(`admin.home.new.${tab}`)}</Button>
       </div>
       {items.length === 0 ? (
@@ -192,7 +227,42 @@ function ContentTab({ tab, table, icon: Icon, defaults, fields, Row, showHint = 
       ) : (
         <div className="space-y-3">
           {items.map((item) => (
-            <Card key={item.id} className={cn('flex items-start gap-4 p-4', !item.published && 'bg-slate-50')}>
+            <Card
+              key={item.id}
+              onDragOver={(event) => {
+                if (!isFeaturedTeachers || !draggedItemId || reordering) return
+                event.preventDefault()
+                event.dataTransfer.dropEffect = 'move'
+                setDragTargetItemId(item.id)
+              }}
+              onDrop={(event) => reorderFeaturedTeachers(event, item.id, items)}
+              className={cn(
+                'flex items-start gap-4 p-4 transition-colors',
+                !item.published && 'bg-slate-50',
+                draggedItemId === item.id && 'opacity-50',
+                dragTargetItemId === item.id && draggedItemId !== item.id && 'ring-2 ring-brand-500 ring-offset-2',
+              )}
+            >
+              {isFeaturedTeachers && (
+                <button
+                  type="button"
+                  draggable={!reordering}
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = 'move'
+                    event.dataTransfer.setData('text/plain', item.id)
+                    setDraggedItemId(item.id)
+                  }}
+                  onDragEnd={() => {
+                    setDraggedItemId(null)
+                    setDragTargetItemId(null)
+                  }}
+                  aria-label={t('admin.home.reorderFeaturedTeachers.dragTeacher')}
+                  title={t('admin.home.reorderFeaturedTeachers.dragTeacher')}
+                  className="mt-1 flex h-9 w-8 shrink-0 cursor-grab items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing"
+                >
+                  <GripVertical className="h-5 w-5" />
+                </button>
+              )}
               <div className={cn('min-w-0 flex-1', !item.published && 'opacity-60')}>
                 <Row item={item} />
                 <ItemBadges item={item} />
