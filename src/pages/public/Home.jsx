@@ -1237,9 +1237,9 @@ export default function Home() {
     <>
       <HeroCarousel items={contentError ? [] : inLang(content?.slides)} />
       <ExploreCategories courses={courses} />
+      <Teachers counts={counts} />
       <YouTubeVideos />
       <CourseGrid courses={courses} counts={counts} />
-      <Teachers counts={counts} />
       <ImpactStats />
       <Reviews reviews={inLang(content?.reviews)} />
       <LatestPosts />
