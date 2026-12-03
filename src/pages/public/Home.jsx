@@ -940,7 +940,7 @@ function Teachers({ counts }) {
         className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:-mx-6 sm:px-6 md:mx-0 md:px-0"
       >
         {teachers.map((p, index) => (
-          <article key={p.id} role="group" aria-roledescription="slide" aria-label={t('home.teachers.slide', { n: index + 1, total: teachers.length })} className={cn('flex shrink-0 basis-[62%] snap-start flex-col items-center rounded-lg border border-slate-200 bg-white p-4 text-center transition hover:shadow-lift sm:basis-[40%]', cardBasis)}>
+          <article key={p.id} role="group" aria-roledescription="slide" aria-label={t('home.teachers.slide', { n: index + 1, total: teachers.length })} className={cn('flex shrink-0 basis-[62%] snap-start flex-col rounded-lg border border-slate-200 bg-white p-4 text-center transition hover:shadow-lift sm:basis-[40%]', cardBasis)}>
             {toYouTubeEmbedUrl(p.youtube_url) ? (
               <button
                 type="button"
@@ -970,10 +970,8 @@ function Teachers({ counts }) {
                 )}
               </div>
             )}
-            <div className="mt-3 w-full text-center">
-              <h3 dir="auto" title={p.full_name} className="w-full truncate text-lg font-bold leading-snug text-slate-900">{p.full_name}</h3>
-              <p dir="auto" title={p.headline || ''} className="mt-1 min-h-5 w-full truncate text-sm leading-5 text-slate-600">{p.headline || '\u00a0'}</p>
-            </div>
+            <h3 dir="auto" className="mt-2 font-semibold text-slate-900">{p.full_name}</h3>
+            {p.headline && <p dir="auto" className="mt-1 line-clamp-2 text-sm text-slate-600">{p.headline}</p>}
             {!p.isFeatured && (
               <p className="mt-auto flex flex-wrap justify-center gap-x-1.5 pt-3 text-xs text-slate-500">
                 <span>{t('home.categories.courseCount', { count: p.courseCount })}</span>
