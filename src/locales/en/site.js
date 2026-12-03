@@ -58,6 +58,8 @@ export default {
       carousel: 'Our teachers',
       prev: 'Previous teacher',
       next: 'Next teacher',
+      share: 'Share {name}',
+      copyLink: 'Copy link',
       goTo: 'Go to teacher slide {n}',
       slide: 'Teacher {n} of {total}',
       watchVideo: "Watch {name}'s video",

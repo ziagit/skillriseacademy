@@ -58,6 +58,8 @@ export default {
       carousel: 'استادان ما',
       prev: 'استاد قبلی',
       next: 'استاد بعدی',
+      share: 'اشتراک‌گذاری {name}',
+      copyLink: 'کپی لینک',
       goTo: 'رفتن به اسلاید استاد {n}',
       slide: 'استاد {n} از {total}',
       watchVideo: 'تماشای ویدیوی {name}',

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight, Award, BadgeCheck, BookOpen, ChevronDown, ChevronLeft, ChevronRight, CirclePlay, GraduationCap, Heart, Quote,
+  ArrowRight, Award, BadgeCheck, BookOpen, ChevronDown, ChevronLeft, ChevronRight, CirclePlay, EllipsisVertical, GraduationCap, Heart, Quote,
   Share2, Star, Users, X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -884,6 +885,12 @@ function Teachers({ counts }) {
   const { t, dir } = useI18n()
   const [paused, setPaused] = useState(false)
   const [videoTeacher, setVideoTeacher] = useState(null)
+  const [openShareMenu, setOpenShareMenu] = useState(null)
+  const [copiedTeacher, setCopiedTeacher] = useState(null)
+  const [shareMenuStyle, setShareMenuStyle] = useState(null)
+  const shareButtonRef = useRef(null)
+  const shareMenuRef = useRef(null)
+  const skipAutoScrollCloseRef = useRef(false)
   const { data } = useQuery(
     async () => unwrap(await supabase.from('profiles').select('id, full_name, avatar_url, headline, youtube_url, courses:courses!courses_teacher_id_fkey(id, status)').eq('role', 'teacher').eq('show_on_home', true)),
     [],
@@ -919,6 +926,93 @@ function Teachers({ counts }) {
     }, 5000)
     return () => clearInterval(id)
   }, [active, goTo, paused, stops.length])
+
+  useEffect(() => {
+    if (!openShareMenu) return
+    const closeOnOutsideClick = (event) => {
+      if (!shareButtonRef.current?.contains(event.target) && !shareMenuRef.current?.contains(event.target)) {
+        setOpenShareMenu(null)
+      }
+    }
+    const closeOnKey = (event) => {
+      if (event.key === 'Escape') setOpenShareMenu(null)
+    }
+    const closeOnResize = () => setOpenShareMenu(null)
+    const closeOnScroll = () => {
+      if (!skipAutoScrollCloseRef.current) setOpenShareMenu(null)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnKey)
+    window.addEventListener('resize', closeOnResize)
+    window.addEventListener('scroll', closeOnScroll, true)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnKey)
+      window.removeEventListener('resize', closeOnResize)
+      window.removeEventListener('scroll', closeOnScroll, true)
+    }
+  }, [openShareMenu])
+
+  const getTeacherShareUrl = (teacher) => `${window.location.origin}/share/teacher/${encodeURIComponent(teacher.id)}`
+  const toggleTeacherShareMenu = (teacher, button) => {
+    if (openShareMenu === teacher.id) {
+      setOpenShareMenu(null)
+      return
+    }
+    let rect = button.getBoundingClientRect()
+    const menuWidth = Math.max(1, Math.min(208, window.innerWidth - 16))
+    const menuMaxHeight = Math.max(1, Math.min(320, window.innerHeight - 24))
+    const targetButtonTop = menuMaxHeight + 16
+    const scrollOffset = Math.min(window.scrollY, Math.max(0, targetButtonTop - rect.top))
+    if (scrollOffset > 0) {
+      skipAutoScrollCloseRef.current = true
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => { skipAutoScrollCloseRef.current = false })
+      })
+      window.scrollBy(0, -scrollOffset)
+      rect = button.getBoundingClientRect()
+    }
+    const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8))
+    const top = rect.top - 8
+    const availableHeight = Math.max(1, Math.min(menuMaxHeight, rect.top - 16))
+    shareButtonRef.current = button
+    setShareMenuStyle({
+      position: 'fixed',
+      left: `${left}px`,
+      top: `${top}px`,
+      transform: 'translateY(-100%)',
+      width: `${menuWidth}px`,
+      maxHeight: `${availableHeight}px`,
+      overflowY: 'auto',
+    })
+    setOpenShareMenu(teacher.id)
+  }
+  const openShareLink = (url) => window.open(url, '_blank', 'noopener,noreferrer')
+  const copyTeacherLink = async (teacher) => {
+    const shareUrl = getTeacherShareUrl(teacher)
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+    } catch {
+      const input = document.createElement('textarea')
+      input.value = shareUrl
+      input.style.position = 'fixed'
+      input.style.opacity = '0'
+      document.body.appendChild(input)
+      input.select()
+      document.execCommand('copy')
+      input.remove()
+    }
+    setCopiedTeacher(teacher.id)
+    window.setTimeout(() => setCopiedTeacher(null), 2000)
+  }
+  const nativeShareTeacher = async (teacher) => {
+    const shareUrl = getTeacherShareUrl(teacher)
+    if (navigator.share) {
+      await navigator.share({ title: teacher.full_name, text: teacher.headline || teacher.full_name, url: shareUrl })
+      return
+    }
+    await copyTeacherLink(teacher)
+  }
 
   if (!teachers.length) return null
   return (
@@ -970,7 +1064,47 @@ function Teachers({ counts }) {
                 )}
               </div>
             )}
-            <h3 dir="auto" className="mt-2 font-semibold text-slate-900">{p.full_name}</h3>
+            <div className="relative mt-2 w-full px-8 text-center">
+              <h3 dir="auto" className="w-full truncate text-center font-semibold text-slate-900">{p.full_name}</h3>
+              <div className="absolute end-0 top-0">
+                <button
+                  type="button"
+                  onClick={(event) => toggleTeacherShareMenu(p, event.currentTarget)}
+                  aria-label={t('home.teachers.share', { name: p.full_name })}
+                  aria-expanded={openShareMenu === p.id}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <EllipsisVertical className="h-5 w-5" />
+                </button>
+                {openShareMenu === p.id && createPortal(
+                  <div ref={shareMenuRef} role="menu" style={shareMenuStyle} className="z-[100] rounded-xl border border-slate-200 bg-white p-2 text-start shadow-xl">
+                    {[
+                      ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getTeacherShareUrl(p))}`],
+                      ['WhatsApp', `https://wa.me/?text=${encodeURIComponent(`${p.full_name} ${getTeacherShareUrl(p)}`)}`],
+                      ['X', `https://twitter.com/intent/tweet?text=${encodeURIComponent(p.full_name)}&url=${encodeURIComponent(getTeacherShareUrl(p))}`],
+                      ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(getTeacherShareUrl(p))}`],
+                      ['Telegram', `https://t.me/share/url?url=${encodeURIComponent(getTeacherShareUrl(p))}&text=${encodeURIComponent(p.full_name)}`],
+                    ].map(([label, url]) => (
+                      <button
+                        key={label}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => { openShareLink(url); setOpenShareMenu(null) }}
+                        className="block w-full rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700"
+                      >
+                        {label}
+                      </button>
+                    ))}
+                    <button type="button" role="menuitem" onClick={() => { nativeShareTeacher(p).catch((error) => { if (error?.name !== 'AbortError') console.error('Teacher share failed', error) }); setOpenShareMenu(null) }} className="block w-full rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700">Instagram / TikTok / {t('common.more')}</button>
+                    <button type="button" role="menuitem" onClick={() => copyTeacherLink(p)} className="block w-full rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700">
+                      {copiedTeacher === p.id ? t('common.copied') : t('home.teachers.copyLink')}
+                    </button>
+                  </div>,
+                  document.body,
+                  p.id,
+                )}
+              </div>
+            </div>
             {p.headline && <p dir="auto" className="mt-1 line-clamp-2 text-sm text-slate-600">{p.headline}</p>}
             {!p.isFeatured && (
               <p className="mt-auto flex flex-wrap justify-center gap-x-1.5 pt-3 text-xs text-slate-500">
