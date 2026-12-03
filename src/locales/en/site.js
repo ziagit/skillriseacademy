@@ -8,12 +8,6 @@ export default {
       next: 'Next slide',
       goTo: 'Go to slide {n}',
     },
-    popular: {
-      title: 'New and popular',
-      mostPopular: 'Most popular',
-      newest: 'New releases',
-      featured: 'Featured picks',
-    },
     why: {
       title: 'Why people choose SkillRise',
     },

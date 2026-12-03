@@ -12,7 +12,7 @@ import { unwrap, useQuery } from '../../lib/useQuery'
 import { SLIDE_THEMES } from '../../lib/constants'
 import { cn, formatDate, formatNumber, toYouTubeEmbedUrl, toYouTubeThumbnailUrl } from '../../lib/utils'
 import { useI18n } from '../../lib/i18n'
-import { COURSE_CARD_SELECT, CategoryIcon, CourseCard, CourseListItem, VideoEmbed, categoryColor, useCategories } from '../../components/shared'
+import { COURSE_CARD_SELECT, CategoryIcon, CourseCard, VideoEmbed, categoryColor, useCategories } from '../../components/shared'
 import { Avatar, Button, Modal } from '../../components/ui'
 
 const H2 = 'text-xl font-semibold sm:text-2xl lg:text-[28px]'
@@ -314,40 +314,6 @@ function TeacherArt() {
         </div>
       </div>
     </div>
-  )
-}
-
-function Panel({ title, to, courses }) {
-  if (!courses.length) return null
-  return (
-    <div className={cn(RAIL_ITEM, 'basis-[88%] rounded-xl bg-brand-50 p-4 sm:basis-[60%]')}>
-      <Link to={to} className="group mb-3 inline-flex items-center gap-1.5 font-semibold text-slate-900">
-        {title} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
-      </Link>
-      <div className="space-y-2.5">
-        {courses.map((c) => (
-          <CourseListItem key={c.id} course={c} />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function NewAndPopular({ courses, counts }) {
-  const { t } = useI18n()
-  if (!courses.length) return null
-  const popular = [...courses].sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0)).slice(0, 3)
-  const newest = [...courses].sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0)).slice(0, 3)
-  const featured = courses.filter((c) => c.featured).slice(0, 3)
-  return (
-    <section className="container-page pt-8 md:pt-12">
-      <h2 className="mb-4 text-xl font-semibold sm:mb-5 sm:text-2xl">{t('home.popular.title')}</h2>
-      <Rail className="md:grid-cols-2 lg:grid-cols-3">
-        <Panel title={t('home.popular.mostPopular')} to="/courses?sort=popular" courses={popular} />
-        <Panel title={t('home.popular.newest')} to="/courses?sort=newest" courses={newest} />
-        <Panel title={t('home.popular.featured')} to="/courses" courses={featured.length ? featured : courses.slice(3, 6)} />
-      </Rail>
-    </section>
   )
 }
 
@@ -1270,9 +1236,8 @@ export default function Home() {
   return (
     <>
       <HeroCarousel items={contentError ? [] : inLang(content?.slides)} />
-      <NewAndPopular courses={courses} counts={counts} />
-      <YouTubeVideos />
       <ExploreCategories courses={courses} />
+      <YouTubeVideos />
       <CourseGrid courses={courses} counts={counts} />
       <Teachers counts={counts} />
       <ImpactStats />
