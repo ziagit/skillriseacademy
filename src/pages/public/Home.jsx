@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight, Award, BadgeCheck, BookOpen, ChevronDown, ChevronLeft, ChevronRight, CirclePlay, EllipsisVertical, GraduationCap, Heart, Quote,
-  Share2, Star, Users, X,
+  Share2, Star, Users, X, ZoomIn,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
@@ -885,6 +885,7 @@ function Teachers({ counts }) {
   const { t, dir } = useI18n()
   const [paused, setPaused] = useState(false)
   const [videoTeacher, setVideoTeacher] = useState(null)
+  const [photoTeacher, setPhotoTeacher] = useState(null)
   const [openShareMenu, setOpenShareMenu] = useState(null)
   const [copiedTeacher, setCopiedTeacher] = useState(null)
   const [shareMenuStyle, setShareMenuStyle] = useState(null)
@@ -1035,35 +1036,57 @@ function Teachers({ counts }) {
       >
         {teachers.map((p, index) => (
           <article key={p.id} role="group" aria-roledescription="slide" aria-label={t('home.teachers.slide', { n: index + 1, total: teachers.length })} className={cn('flex shrink-0 basis-[62%] snap-start flex-col rounded-lg border border-slate-200 bg-white p-4 text-center transition hover:shadow-lift sm:basis-[40%]', cardBasis)}>
-            {toYouTubeEmbedUrl(p.youtube_url) ? (
-              <button
-                type="button"
-                onClick={() => setVideoTeacher(p)}
-                aria-label={t('home.teachers.watchVideo', { name: p.full_name })}
-                className="group relative block aspect-[4/5] w-full overflow-hidden rounded-md bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
-              >
-                {p.avatar_url ? (
+            <div className="relative w-full">
+              {toYouTubeEmbedUrl(p.youtube_url) ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setVideoTeacher(p)}
+                    aria-label={t('home.teachers.watchVideo', { name: p.full_name })}
+                    className="group relative block aspect-[4/5] w-full overflow-hidden rounded-md bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                  >
+                    {p.avatar_url ? (
+                      <img src={p.avatar_url} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-100 to-brand-50">
+                        <Avatar name={p.full_name} size="xl" className="ring-4 ring-white" />
+                      </span>
+                    )}
+                    <span aria-hidden className="absolute inset-0 flex items-center justify-center bg-slate-900/0 text-white transition group-hover:bg-slate-900/25 group-focus-visible:bg-slate-900/25">
+                      <CirclePlay className="h-12 w-12 drop-shadow-lg" />
+                    </span>
+                  </button>
+                  {p.avatar_url && (
+                    <button
+                      type="button"
+                      onClick={() => setPhotoTeacher(p)}
+                      aria-label={t('home.teachers.zoomPhoto', { name: p.full_name })}
+                      className="absolute end-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                    >
+                      <ZoomIn className="h-5 w-5" />
+                    </button>
+                  )}
+                </>
+              ) : p.avatar_url ? (
+                <button
+                  type="button"
+                  onClick={() => setPhotoTeacher(p)}
+                  aria-label={t('home.teachers.zoomPhoto', { name: p.full_name })}
+                  className="group relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden rounded-md bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                >
                   <img src={p.avatar_url} alt="" className="h-full w-full object-cover" />
-                ) : (
+                  <span aria-hidden className="absolute end-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow">
+                    <ZoomIn className="h-5 w-5" />
+                  </span>
+                </button>
+              ) : (
+                <div className="aspect-[4/5] w-full overflow-hidden rounded-md bg-slate-100">
                   <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-100 to-brand-50">
                     <Avatar name={p.full_name} size="xl" className="ring-4 ring-white" />
                   </span>
-                )}
-                <span aria-hidden className="absolute inset-0 flex items-center justify-center bg-slate-900/0 text-white transition group-hover:bg-slate-900/25 group-focus-visible:bg-slate-900/25">
-                  <CirclePlay className="h-12 w-12 drop-shadow-lg" />
-                </span>
-              </button>
-            ) : (
-              <div className="aspect-[4/5] w-full overflow-hidden rounded-md bg-slate-100">
-                {p.avatar_url ? (
-                  <img src={p.avatar_url} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-100 to-brand-50">
-                    <Avatar name={p.full_name} size="xl" className="ring-4 ring-white" />
-                  </span>
-                )}
-              </div>
-            )}
+                </div>
+              )}
+            </div>
             <div className="relative mt-2 w-full px-8 text-center">
               <h3 dir="auto" className="w-full truncate text-center font-semibold text-slate-900">{p.full_name}</h3>
               <div className="absolute end-0 top-0">
@@ -1133,6 +1156,9 @@ function Teachers({ counts }) {
     </section>
     <Modal open={!!videoTeacher} onClose={() => setVideoTeacher(null)} title={t('home.teachers.videoTitle', { name: videoTeacher?.full_name || '' })} size="xl">
       {videoTeacher && <VideoEmbed url={videoTeacher.youtube_url} title={t('home.teachers.videoTitle', { name: videoTeacher.full_name })} />}
+    </Modal>
+    <Modal open={!!photoTeacher} onClose={() => setPhotoTeacher(null)} title={t('home.teachers.zoomPhoto', { name: photoTeacher?.full_name || '' })} size="xl">
+      {photoTeacher?.avatar_url && <img src={photoTeacher.avatar_url} alt={photoTeacher.full_name} className="mx-auto max-h-[75vh] max-w-full object-contain" />}
     </Modal>
     </>
   )

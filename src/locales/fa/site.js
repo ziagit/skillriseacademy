@@ -60,6 +60,7 @@ export default {
       next: 'استاد بعدی',
       share: 'اشتراک‌گذاری {name}',
       copyLink: 'کپی لینک',
+      zoomPhoto: 'نمایش تصویر کامل {name}',
       goTo: 'رفتن به اسلاید استاد {n}',
       slide: 'استاد {n} از {total}',
       watchVideo: 'تماشای ویدیوی {name}',

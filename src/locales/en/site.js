@@ -60,6 +60,7 @@ export default {
       next: 'Next teacher',
       share: 'Share {name}',
       copyLink: 'Copy link',
+      zoomPhoto: 'View full-size photo of {name}',
       goTo: 'Go to teacher slide {n}',
       slide: 'Teacher {n} of {total}',
       watchVideo: "Watch {name}'s video",
