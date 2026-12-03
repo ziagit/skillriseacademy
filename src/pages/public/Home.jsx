@@ -47,7 +47,7 @@ function Rail({ className, children }) {
   )
 }
 
-function useCarouselTrack(dir, itemCount) {
+function useCarouselTrack(dir, itemCount, selectionKey) {
   const trackRef = useRef(null)
   const [active, setActive] = useState(0)
   const [stops, setStops] = useState([0])
@@ -61,9 +61,14 @@ function useCarouselTrack(dir, itemCount) {
     const scrolled = Math.abs(track.scrollLeft)
     const positions = [...track.children].map((el) => {
       const rect = el.getBoundingClientRect()
-      return Math.min(max, Math.round((dir === 'rtl' ? box.right - rect.right : rect.left - box.left) + scrolled))
+      const start = dir === 'rtl' ? box.right - rect.right : rect.left - box.left
+      const centerOffset = getComputedStyle(el).scrollSnapAlign.split(' ')[0] === 'center'
+        ? (box.width - rect.width) / 2
+        : 0
+      return Math.max(0, Math.min(max, Math.round(start - centerOffset + scrolled)))
     })
-    const nextStops = positions.filter((position, i) => i === 0 || position > positions[i - 1] + 4)
+    const sortedPositions = positions.sort((a, b) => a - b)
+    const nextStops = sortedPositions.filter((position, i) => i === 0 || position > sortedPositions[i - 1] + 4)
     const currentPosition = Math.abs(track.scrollLeft)
     setStops(nextStops)
     setActive(nextStops.reduce((best, stop, i) => (
@@ -75,7 +80,7 @@ function useCarouselTrack(dir, itemCount) {
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [itemCount, measure])
+  }, [itemCount, measure, selectionKey])
 
   const goTo = useCallback((index) => {
     const count = stops.length
@@ -894,24 +899,32 @@ function Teachers({ counts }) {
   const selectedTeacher = teacherHash
     ? teachers.find((teacher) => encodeURIComponent(teacher.id) === teacherHash)
     : null
-  const visibleTeachers = teacherHash ? (selectedTeacher ? [selectedTeacher] : []) : teachers
-  const { trackRef, active, stops, goTo, onScroll } = useCarouselTrack(dir, visibleTeachers.length)
-  const cardBasis = visibleTeachers.length === 2 ? 'sm:basis-[52%] md:basis-[52%] xl:basis-[52%]' : 'sm:basis-[40%] md:basis-[34%] xl:basis-[26%]'
+  const selectedIndex = selectedTeacher ? teachers.findIndex((teacher) => teacher.id === selectedTeacher.id) : -1
+  const rotationStart = selectedIndex >= 0 && teachers.length > 1
+    ? (selectedIndex - 1 + teachers.length) % teachers.length
+    : 0
+  const visibleTeachers = selectedTeacher
+    ? [...teachers.slice(rotationStart), ...teachers.slice(0, rotationStart)]
+    : teachers
+  const { trackRef, active, stops, goTo, onScroll } = useCarouselTrack(dir, visibleTeachers.length, selectedTeacher?.id)
+  const cardBasis = teacherHash
+    ? 'sm:basis-[40%] md:basis-[34%] xl:basis-[34%]'
+    : teachers.length === 2 ? 'sm:basis-[52%] md:basis-[52%] xl:basis-[52%]' : 'sm:basis-[40%] md:basis-[34%] xl:basis-[26%]'
 
   useEffect(() => {
     if (!selectedTeacher) return
     window.requestAnimationFrame(() => {
-      document.getElementById(`teacher-${encodeURIComponent(selectedTeacher.id)}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      document.getElementById(`teacher-${encodeURIComponent(selectedTeacher.id)}`)?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
     })
   }, [selectedTeacher?.id])
 
   useEffect(() => {
-    if (paused || stops.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (teacherHash || paused || stops.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const id = setInterval(() => {
       if (!document.hidden) goTo(active + 1)
     }, 5000)
     return () => clearInterval(id)
-  }, [active, goTo, paused, stops.length])
+  }, [active, goTo, paused, stops.length, teacherHash])
 
   useEffect(() => {
     if (!openShareMenu) return
@@ -1000,7 +1013,7 @@ function Teachers({ counts }) {
     await copyTeacherLink(teacher)
   }
 
-  if (!visibleTeachers.length) return null
+  if (!teachers.length) return null
   return (
     <>
     <section
@@ -1019,8 +1032,10 @@ function Teachers({ counts }) {
         dir={dir}
         className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:-mx-6 sm:px-6 md:mx-0 md:px-0"
       >
-        {visibleTeachers.map((p, index) => (
-          <article id={`teacher-${encodeURIComponent(p.id)}`} key={p.id} role="group" aria-roledescription="slide" aria-label={t('home.teachers.slide', { n: index + 1, total: visibleTeachers.length })} className={cn('flex shrink-0 basis-full snap-start flex-col rounded-lg border border-slate-200 bg-white p-4 text-center transition hover:shadow-lift', cardBasis)}>
+        {visibleTeachers.map((p, index) => {
+          const isSelectedTeacher = selectedTeacher?.id === p.id
+          return (
+          <article id={`teacher-${encodeURIComponent(p.id)}`} key={p.id} aria-current={isSelectedTeacher ? 'location' : undefined} role="group" aria-roledescription="slide" aria-label={t('home.teachers.slide', { n: index + 1, total: visibleTeachers.length })} className={cn('flex shrink-0 basis-full flex-col rounded-lg border bg-white p-4 text-center transition hover:shadow-lift', cardBasis, isSelectedTeacher ? 'snap-center border-brand-500 ring-4 ring-brand-500/30 shadow-lift' : 'snap-start border-slate-200', selectedTeacher && teachers.length === 1 && 'sm:mx-auto')}>
             <div className="relative w-full">
               {toYouTubeEmbedUrl(p.youtube_url) ? (
                 <>
@@ -1121,7 +1136,8 @@ function Teachers({ counts }) {
               </p>
             )}
           </article>
-        ))}
+          )
+        })}
       </div>
       {stops.length > 1 && (
         <div className="mt-4 flex items-center justify-between gap-4">
