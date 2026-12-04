@@ -909,7 +909,7 @@ function Teachers({ counts }) {
   const { trackRef, active, stops, goTo, onScroll } = useCarouselTrack(dir, visibleTeachers.length, selectedTeacher?.id)
   const cardBasis = teacherHash
     ? 'basis-[84%] sm:basis-[40%] md:basis-[34%] xl:basis-[34%]'
-    : teachers.length === 2 ? 'sm:basis-[52%] md:basis-[52%] xl:basis-[52%]' : 'sm:basis-[40%] md:basis-[34%] xl:basis-[26%]'
+    : teachers.length === 2 ? 'basis-full sm:basis-[52%] md:basis-[52%] xl:basis-[52%]' : 'basis-full sm:basis-[40%] md:basis-[34%] xl:basis-[26%]'
 
   useEffect(() => {
     if (!selectedTeacher) return
@@ -1035,7 +1035,7 @@ function Teachers({ counts }) {
         {visibleTeachers.map((p, index) => {
           const isSelectedTeacher = selectedTeacher?.id === p.id
           return (
-          <article id={`teacher-${encodeURIComponent(p.id)}`} key={p.id} aria-current={isSelectedTeacher ? 'location' : undefined} role="group" aria-roledescription="slide" aria-label={t('home.teachers.slide', { n: index + 1, total: visibleTeachers.length })} className={cn('flex shrink-0 basis-full flex-col rounded-lg border bg-white p-4 text-center transition hover:shadow-lift', cardBasis, isSelectedTeacher ? 'snap-center border-brand-500 ring-4 ring-brand-500/30 shadow-lift' : 'snap-start border-slate-200', selectedTeacher && teachers.length === 1 && 'sm:mx-auto')}>
+          <article id={`teacher-${encodeURIComponent(p.id)}`} key={p.id} aria-current={isSelectedTeacher ? 'location' : undefined} role="group" aria-roledescription="slide" aria-label={t('home.teachers.slide', { n: index + 1, total: visibleTeachers.length })} className={cn('flex shrink-0 flex-col rounded-lg border bg-white p-4 text-center transition hover:shadow-lift', cardBasis, isSelectedTeacher ? 'snap-center border-brand-500 ring-4 ring-brand-500/30 shadow-lift' : 'snap-start border-slate-200', selectedTeacher && teachers.length === 1 && 'sm:mx-auto')}>
             <div className="relative w-full">
               {toYouTubeEmbedUrl(p.youtube_url) ? (
                 <>
