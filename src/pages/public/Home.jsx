@@ -908,7 +908,7 @@ function Teachers({ counts }) {
     : teachers
   const { trackRef, active, stops, goTo, onScroll } = useCarouselTrack(dir, visibleTeachers.length, selectedTeacher?.id)
   const cardBasis = teacherHash
-    ? 'sm:basis-[40%] md:basis-[34%] xl:basis-[34%]'
+    ? 'basis-[84%] sm:basis-[40%] md:basis-[34%] xl:basis-[34%]'
     : teachers.length === 2 ? 'sm:basis-[52%] md:basis-[52%] xl:basis-[52%]' : 'sm:basis-[40%] md:basis-[34%] xl:basis-[26%]'
 
   useEffect(() => {
