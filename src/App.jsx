@@ -13,6 +13,7 @@ import { BlogList, BlogPost } from './pages/public/Blog'
 import Donate from './pages/public/Donate'
 import Contact from './pages/public/Contact'
 import Teach from './pages/public/Teach'
+import TeacherProfile from './pages/public/TeacherProfile'
 import { CertificateView, VerifyCertificate } from './pages/public/Certificate'
 import NotFound from './pages/public/NotFound'
 import { ForgotPassword, Login, ResetPassword, Signup } from './pages/auth/Auth'
@@ -25,12 +26,14 @@ const CoursePlayer = lazy(() => import('./pages/student/CoursePlayer'))
 const Announcements = lazy(() => import('./pages/shared/Announcements'))
 const ProfileSettings = lazy(() => import('./pages/shared/ProfileSettings'))
 const TeacherDashboard = lazy(() => import('./pages/teacher/TeacherDashboard'))
+const TeacherClasses = lazy(() => import('./pages/shared/TeacherClassesBoard'))
 const TeacherCourses = lazy(() => import('./pages/teacher/TeacherCourses'))
 const CourseEditor = lazy(() => import('./pages/teacher/CourseEditor'))
 const Submissions = lazy(() => import('./pages/teacher/Submissions'))
 const TeacherBlog = lazy(() => import('./pages/teacher/TeacherBlog'))
 const BlogEditor = lazy(() => import('./pages/teacher/BlogEditor'))
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
+const AdminTeachers = lazy(() => import('./pages/admin/AdminTeachers'))
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'))
 const AdminApplications = lazy(() => import('./pages/admin/AdminApplications'))
 const AdminCourses = lazy(() => import('./pages/admin/AdminCourses'))
@@ -66,6 +69,7 @@ export default function App() {
           <Route path="donate" element={<Donate />} />
           <Route path="contact" element={<Contact />} />
           <Route path="teach" element={<Teach />} />
+          <Route path="teachers/:id" element={<TeacherProfile />} />
           <Route path="verify" element={<VerifyCertificate />} />
           <Route path="certificate/:code" element={<CertificateView />} />
           <Route path="*" element={<NotFound />} />
@@ -87,6 +91,7 @@ export default function App() {
           <Route path="settings/profile" element={<ProfileSettings />} />
 
           <Route path="teacher" element={<RequireAuth roles={TEACHER}><TeacherDashboard /></RequireAuth>} />
+          <Route path="teacher/classes" element={<RequireAuth roles={TEACHER}><TeacherClasses /></RequireAuth>} />
           <Route path="teacher/courses" element={<RequireAuth roles={TEACHER}><TeacherCourses /></RequireAuth>} />
           <Route path="teacher/courses/:id" element={<RequireAuth roles={TEACHER}><CourseEditor /></RequireAuth>} />
           <Route path="teacher/submissions" element={<RequireAuth roles={TEACHER}><Submissions /></RequireAuth>} />
@@ -94,6 +99,7 @@ export default function App() {
           <Route path="teacher/blog/:id" element={<RequireAuth roles={TEACHER}><BlogEditor /></RequireAuth>} />
 
           <Route path="admin" element={<RequireAuth roles={ADMIN}><AdminDashboard /></RequireAuth>} />
+          <Route path="admin/teachers" element={<RequireAuth roles={ADMIN}><AdminTeachers /></RequireAuth>} />
           <Route path="admin/users" element={<RequireAuth roles={ADMIN}><AdminUsers /></RequireAuth>} />
           <Route path="admin/applications" element={<RequireAuth roles={ADMIN}><AdminApplications /></RequireAuth>} />
           <Route path="admin/courses" element={<RequireAuth roles={ADMIN}><AdminCourses /></RequireAuth>} />

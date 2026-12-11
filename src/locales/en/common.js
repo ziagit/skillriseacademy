@@ -76,6 +76,7 @@ export default {
   },
   upload: {
     tooLarge: 'Image must be 5 MB or smaller',
+    invalidType: 'Please select a PNG, JPG, WebP or GIF image',
     uploading: 'Uploading…',
     uploadImage: 'Upload image',
     hint: 'PNG, JPG or WebP up to 5 MB',
@@ -131,6 +132,7 @@ export default {
     certificates: 'Certificates',
     announcements: 'Announcements',
     teacherOverview: 'Teacher overview',
+    teacherClasses: 'Classes & students',
     submissions: 'Submissions',
     myBlogPosts: 'My blog posts',
     overview: 'Overview',

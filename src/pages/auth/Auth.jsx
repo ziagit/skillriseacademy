@@ -7,7 +7,7 @@ import { useSettings } from '../../context/SettingsContext'
 import { supabase } from '../../lib/supabase'
 import { errorMessage } from '../../lib/utils'
 import { useI18n } from '../../lib/i18n'
-import { LanguageSwitcher, Logo } from '../../components/shared'
+import { FeedbackModal, LanguageSwitcher, Logo } from '../../components/shared'
 import { Button, Checkbox, Input, PageLoader, Textarea } from '../../components/ui'
 import { SetupBanner, SocialLinks } from '../../layouts/PublicLayout'
 
@@ -73,6 +73,7 @@ export function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
 
   if (loading) return <PageLoader />
   if (user && profile) return <Navigate to={location.state?.from || homePathFor(profile.role)} replace />
@@ -97,6 +98,13 @@ export function Login() {
         </div>
         <Button type="submit" className="w-full" size="lg" loading={busy}>{t('nav.login')}</Button>
       </form>
+      <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-center">
+        <p className="text-sm font-medium text-slate-800">{t('home.reviews.loginPrompt')}</p>
+        <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => setFeedbackOpen(true)}>
+          {t('home.reviews.submit')}
+        </Button>
+      </div>
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </AuthShell>
   )
 }

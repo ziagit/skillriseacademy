@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
-  Award, Bell, BookOpen, CirclePlay, ClipboardList, ExternalLink, FileText, FolderOpen, GraduationCap, Inbox, LayoutDashboard,
+  Award, Bell, BookOpen, CalendarDays, CirclePlay, ClipboardList, ExternalLink, FileText, FolderOpen, GraduationCap, Inbox, LayoutDashboard,
   LibraryBig, LogOut, Megaphone, Menu, PanelsTopLeft, PenLine, Settings, ShieldCheck, Tags, UserCheck, Users, X,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -27,6 +27,7 @@ const SECTIONS = [
     roles: ['teacher', 'admin'],
     items: [
       { to: '/teacher', label: 'portalNav.teacherOverview', icon: GraduationCap, end: true },
+      { to: '/teacher/classes', label: 'portalNav.teacherClasses', icon: CalendarDays },
       { to: '/teacher/courses', label: 'portalNav.myCourses', icon: LibraryBig },
       { to: '/teacher/submissions', label: 'portalNav.submissions', icon: ClipboardList },
       { to: '/teacher/blog', label: 'portalNav.myBlogPosts', icon: PenLine },
@@ -38,6 +39,7 @@ const SECTIONS = [
     items: [
       { to: '/admin', label: 'portalNav.overview', icon: ShieldCheck, end: true },
       { to: '/admin/users', label: 'portalNav.users', icon: Users },
+      { to: '/admin/teachers', label: 'portalNav.teacherClasses', icon: CalendarDays },
       { to: '/admin/applications', label: 'portalNav.applications', icon: UserCheck },
       { to: '/admin/courses', label: 'portalNav.courses', icon: FolderOpen },
       { to: '/admin/categories', label: 'portalNav.categories', icon: Tags },

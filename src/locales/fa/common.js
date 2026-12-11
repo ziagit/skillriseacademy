@@ -76,6 +76,7 @@ export default {
   },
   upload: {
     tooLarge: 'حجم تصویر باید حداکثر ۵ مگابایت باشد',
+    invalidType: 'لطفاً یک تصویر PNG، JPG، WebP یا GIF انتخاب کنید',
     uploading: 'در حال بارگذاری…',
     uploadImage: 'بارگذاری تصویر',
     hint: 'PNG، JPG یا WebP تا ۵ مگابایت',
@@ -131,6 +132,7 @@ export default {
     certificates: 'سرتیفیکیت‌ها',
     announcements: 'اطلاعیه‌ها',
     teacherOverview: 'نمای کلی استاد',
+    teacherClasses: 'صنف‌ها و شاگردان',
     submissions: 'وظایف ارسالی',
     myBlogPosts: 'نوشته‌های وبلاگ من',
     overview: 'نمای کلی',

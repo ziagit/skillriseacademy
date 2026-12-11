@@ -1,27 +1,87 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight, Award, BadgeCheck, BookOpen, ChevronDown, ChevronLeft, ChevronRight, CirclePlay, GraduationCap, Heart, Quote,
-  Share2, Star, Users, X,
+  ArrowRight, Award, BadgeCheck, BookOpen, ChevronDown, ChevronLeft, ChevronRight, CirclePlay, EllipsisVertical,
+  GraduationCap, Heart, Quote, Share2, Star, Users, X, ZoomIn, MessageSquareQuote,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { useSettings } from '../../context/SettingsContext'
 import { supabase } from '../../lib/supabase'
 import { unwrap, useQuery } from '../../lib/useQuery'
 import { SLIDE_THEMES } from '../../lib/constants'
 import { cn, formatDate, formatNumber, toYouTubeEmbedUrl, toYouTubeThumbnailUrl } from '../../lib/utils'
 import { useI18n } from '../../lib/i18n'
-import { COURSE_CARD_SELECT, CategoryIcon, CourseCard, CourseListItem, VideoEmbed, categoryColor, useCategories } from '../../components/shared'
+import { COURSE_CARD_SELECT, CategoryIcon, CourseCard, FeedbackModal, VideoEmbed, categoryColor, useCategories } from '../../components/shared'
 import { Avatar, Button, Modal } from '../../components/ui'
 
 const H2 = 'text-xl font-semibold sm:text-2xl lg:text-[28px]'
 const SECTION = 'container-page pt-10 md:pt-14'
+
+function MobileMoreText({ children, className, moreClassName }) {
+  const { t } = useI18n()
+  const textRef = useRef(null)
+  const [expanded, setExpanded] = useState(false)
+  const [overflows, setOverflows] = useState(false)
+
+  useEffect(() => {
+    const element = textRef.current
+    if (!element || expanded) return
+    const measureOverflow = () => setOverflows(element.scrollWidth > element.clientWidth + 1)
+    measureOverflow()
+    const observer = new ResizeObserver(measureOverflow)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [children, expanded])
+
+  return (
+    <div className={cn('flex w-full min-w-0 items-start gap-1.5', className)}>
+      <p
+        ref={textRef}
+        className={cn(
+          'min-w-0 flex-1',
+          expanded ? 'overflow-visible whitespace-normal text-clip' : 'truncate sm:overflow-visible sm:whitespace-normal sm:text-clip',
+        )}
+      >
+        {children}
+      </p>
+      {overflows && (
+        <button
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          aria-expanded={expanded}
+          className={cn('shrink-0 text-xs font-semibold leading-5 text-brand-700 hover:text-brand-900 sm:hidden', moreClassName)}
+        >
+          {expanded ? t('home.categories.showLess') : t('home.categories.showMore')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+const DEFAULT_HOME_SLIDES = {
+  en: [
+    { id: 'default-en-guests', eyebrow: 'Non-profit · 100% free learning', title: 'Learn without limits, completely free', body: 'Practical courses in AI, design, marketing, English and more, taught by real practitioners. Every course and certificate is free.', cta_label: 'Join for free', cta_url: '/signup', cta2_label: 'Explore courses', cta2_url: '/courses', theme: 'blue', art: 'certificate', audience: 'guests' },
+    { id: 'default-en-members', title: 'Welcome back, {name}', body: 'Pick up where you left off, or find something new to learn today.', cta_label: 'Go to My Learning', cta_url: '/dashboard', theme: 'blue', art: 'certificate', audience: 'members' },
+    { id: 'default-en-teachers', eyebrow: 'For Teachers', title: 'Share your expertise with the world', body: 'Volunteer as a teacher and help learners build skills that change their lives.', cta_label: 'Become a teacher', cta_url: '/teach', theme: 'dark', art: 'teacher', audience: 'all' },
+    { id: 'default-en-certificates', eyebrow: 'Verified certificates', title: 'Earn certificates anyone can verify', body: 'Finish a course to get a free certificate with a unique ID that employers can check online.', cta_label: 'Explore courses', cta_url: '/courses', cta2_label: 'Verify a certificate', cta2_url: '/verify', theme: 'green', art: 'badge', audience: 'all' },
+    { id: 'default-en-donate', eyebrow: 'Support the mission', title: 'Help keep learning free for everyone', body: 'SkillRise is a non-profit. Your donation funds new courses and reaches more learners.', cta_label: 'Donate today', cta_url: '/donate', theme: 'violet', art: 'heart', audience: 'all' },
+  ],
+  fa: [
+    { id: 'default-fa-guests', eyebrow: 'غیرانتفاعی · یادگیری ۱۰۰٪ رایگان', title: 'یادگیری بدون مرز، کاملاً رایگان', body: 'دوره‌های کاربردی در هوش مصنوعی، طراحی، بازاریابی، زبان انگلیسی و بیشتر، با تدریس متخصصان واقعی. همهٔ دوره‌ها و گواهینامه‌ها رایگان است.', cta_label: 'ثبت‌نام رایگان', cta_url: '/signup', cta2_label: 'مشاهدهٔ دوره‌ها', cta2_url: '/courses', theme: 'blue', art: 'certificate', audience: 'guests' },
+    { id: 'default-fa-members', title: '{name}، خوش برگشتید', body: 'از همان جایی که ماندید ادامه دهید یا امروز چیز تازه‌ای برای یادگیری پیدا کنید.', cta_label: 'رفتن به یادگیری من', cta_url: '/dashboard', theme: 'blue', art: 'certificate', audience: 'members' },
+    { id: 'default-fa-teachers', eyebrow: 'برای مدرسان', title: 'دانش خود را با دنیا به اشتراک بگذارید', body: 'به‌عنوان مدرس داوطلب، به یادگیرندگان کمک کنید مهارت‌هایی بسازند که زندگی‌شان را تغییر می‌دهد.', cta_label: 'مدرس شوید', cta_url: '/teach', theme: 'dark', art: 'teacher', audience: 'all' },
+    { id: 'default-fa-certificates', eyebrow: 'گواهینامه‌های معتبر', title: 'گواهینامه‌ای بگیرید که همه می‌توانند استعلام کنند', body: 'دوره را تمام کنید و گواهینامه‌ای رایگان با شناسهٔ یکتا بگیرید که کارفرمایان می‌توانند آنلاین بررسی کنند.', cta_label: 'مشاهدهٔ دوره‌ها', cta_url: '/courses', cta2_label: 'استعلام گواهینامه', cta2_url: '/verify', theme: 'green', art: 'badge', audience: 'all' },
+    { id: 'default-fa-donate', eyebrow: 'از مأموریت ما حمایت کنید', title: 'کمک کنید یادگیری برای همه رایگان بماند', body: 'اسکیل‌رایز سازمانی غیرانتفاعی است. کمک شما هزینهٔ دوره‌های تازه را تأمین می‌کند و به یادگیرندگان بیشتری می‌رسد.', cta_label: 'همین امروز کمک کنید', cta_url: '/donate', theme: 'violet', art: 'heart', audience: 'all' },
+  ],
+}
 
 function SectionHeading({ title, description, action }) {
   return (
     <div className="mb-5 flex flex-col gap-2 sm:mb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
       <div>
         <h2 className={H2}>{title}</h2>
-        {description && <p className="mt-1.5 max-w-2xl text-sm text-slate-600 sm:text-base">{description}</p>}
+        {description && <MobileMoreText className="mt-1.5 max-w-2xl text-sm text-slate-600 sm:text-base">{description}</MobileMoreText>}
       </div>
       {action}
     </div>
@@ -315,40 +375,6 @@ function TeacherArt() {
   )
 }
 
-function Panel({ title, to, courses }) {
-  if (!courses.length) return null
-  return (
-    <div className={cn(RAIL_ITEM, 'basis-[88%] rounded-xl bg-brand-50 p-4 sm:basis-[60%]')}>
-      <Link to={to} className="group mb-3 inline-flex items-center gap-1.5 font-semibold text-slate-900">
-        {title} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
-      </Link>
-      <div className="space-y-2.5">
-        {courses.map((c) => (
-          <CourseListItem key={c.id} course={c} />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function NewAndPopular({ courses, counts }) {
-  const { t } = useI18n()
-  if (!courses.length) return null
-  const popular = [...courses].sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0)).slice(0, 3)
-  const newest = [...courses].sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0)).slice(0, 3)
-  const featured = courses.filter((c) => c.featured).slice(0, 3)
-  return (
-    <section className="container-page pt-8 md:pt-12">
-      <h2 className="mb-4 text-xl font-semibold sm:mb-5 sm:text-2xl">{t('home.popular.title')}</h2>
-      <Rail className="md:grid-cols-2 lg:grid-cols-3">
-        <Panel title={t('home.popular.mostPopular')} to="/courses?sort=popular" courses={popular} />
-        <Panel title={t('home.popular.newest')} to="/courses?sort=newest" courses={newest} />
-        <Panel title={t('home.popular.featured')} to="/courses" courses={featured.length ? featured : courses.slice(3, 6)} />
-      </Rail>
-    </section>
-  )
-}
-
 function ImpactStats() {
   const { t } = useI18n()
   const { data } = useQuery(async () => unwrap(await supabase.rpc('public_stats')), [])
@@ -376,36 +402,52 @@ function ImpactStats() {
 }
 
 function ExploreCategories({ courses }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const { settings } = useSettings()
+  const [showAllCategories, setShowAllCategories] = useState(false)
   const categories = useCategories()
   const counts = courses.reduce((acc, c) => ({ ...acc, [c.category?.slug]: (acc[c.category?.slug] || 0) + 1 }), {})
+  if (settings.home_categories_enabled === 'false') return null
+  const title = settings[`home_categories_title_${lang}`] || t('home.categories.exploreTitle')
+  const description = settings[`home_categories_description_${lang}`] || t('home.categories.description')
+  const button = settings[`home_categories_button_${lang}`] || t('home.categories.all')
+  const buttonUrl = settings.home_categories_button_url || '/courses'
   return (
     <section className={SECTION}>
-      <SectionHeading title={t('home.categories.exploreTitle')} description={t('home.categories.description')} action={<ViewAll to="/courses">{t('home.categories.all')}</ViewAll>} />
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 md:hidden">
-        {categories.map((cat) => (
-          <Link key={cat.slug} to={`/courses?category=${cat.slug}`} className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-brand-50 px-4 text-sm font-medium text-slate-900 transition hover:bg-brand-100">
-            <CategoryIcon name={cat.icon} className="h-4 w-4 text-brand-700" />
-            <span dir="auto" className="whitespace-nowrap">{cat.name}</span>
-          </Link>
-        ))}
-      </div>
-      <div className="hidden gap-3 md:grid md:grid-cols-3 lg:grid-cols-5">
-        {categories.map((cat) => {
+      <SectionHeading title={title} description={description} action={<ViewAll to={buttonUrl}>{button}</ViewAll>} />
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">
+        {categories.map((cat, index) => {
           const c = categoryColor(cat.color)
+          const image = courses.find((course) => course.category?.slug === cat.slug && course.thumbnail_url)?.thumbnail_url
           return (
-            <Link key={cat.slug} to={`/courses?category=${cat.slug}`} className="group flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 transition hover:border-brand-200 hover:shadow-lift">
-              <span className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-gradient-to-br text-white', c.grad)}>
-                <CategoryIcon name={cat.icon} className="h-5 w-5" />
+            <Link key={cat.slug} to={`/courses?category=${cat.slug}`} className={cn('group flex min-w-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white transition hover:border-brand-200 hover:shadow-lift', index >= 6 && !showAllCategories && 'hidden lg:flex')}>
+              <span className={cn('relative flex aspect-square w-full items-center justify-center overflow-hidden bg-gradient-to-br text-white sm:aspect-[16/9]', c.grad)}>
+                {image ? (
+                  <img src={image} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+                ) : (
+                  <>
+                    <span aria-hidden className="absolute -end-5 -top-8 h-20 w-20 rounded-full bg-white/10 sm:h-24 sm:w-24" />
+                    <span aria-hidden className="absolute -bottom-10 -start-4 h-24 w-24 rounded-full bg-black/10 sm:h-28 sm:w-28" />
+                    <CategoryIcon name={cat.icon} className="relative h-7 w-7 text-white/90 sm:h-9 sm:w-9" />
+                  </>
+                )}
               </span>
-              <span className="min-w-0">
-                <span dir="auto" className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 group-hover:underline">{cat.name}</span>
-                {counts[cat.slug] > 0 && <span className="text-xs text-slate-500">{t('home.categories.courseCount', { count: counts[cat.slug] })}</span>}
+              <span className="block min-h-12 p-2 sm:p-3">
+                <span dir="auto" className="line-clamp-2 text-xs font-semibold leading-snug text-slate-900 group-hover:underline sm:text-sm">{cat.name}</span>
+                {counts[cat.slug] > 0 && <span className="mt-1 block text-[10px] text-slate-500 sm:text-xs">{t('home.categories.courseCount', { count: counts[cat.slug] })}</span>}
               </span>
             </Link>
           )
         })}
       </div>
+      {categories.length > 6 && (
+        <div className="mt-4 flex justify-center lg:hidden">
+          <Button variant="outline" size="sm" onClick={() => setShowAllCategories((shown) => !shown)} aria-expanded={showAllCategories}>
+            {showAllCategories ? t('home.categories.showLess') : t('home.categories.showMore')}
+            <ChevronDown className={cn('h-4 w-4 transition-transform', showAllCategories && 'rotate-180')} />
+          </Button>
+        </div>
+      )}
     </section>
   )
 }
@@ -489,14 +531,6 @@ function Organizations({ orgs }) {
   const { trackRef, active, stops, goTo, onScroll } = useCarouselTrack(dir, orgs?.length || 0)
   const [paused, setPaused] = useState(false)
 
-  useEffect(() => {
-    if (paused || stops.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const id = setInterval(() => {
-      if (!document.hidden) goTo(active + 1)
-    }, 5000)
-    return () => clearInterval(id)
-  }, [active, goTo, paused, stops.length])
-
   if (!orgs?.length) return null
   return (
     <section
@@ -549,7 +583,7 @@ function Organizations({ orgs }) {
           >
             <ChevronLeft className="h-5 w-5 rtl:-scale-x-100" />
           </button>
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex max-w-[calc(100%-6rem)] flex-wrap items-center justify-center gap-2">
             {stops.map((stop, i) => (
               <button
                 key={stop}
@@ -881,9 +915,19 @@ function YouTubeVideos() {
 }
 
 function Teachers({ counts }) {
-  const { t, dir } = useI18n()
+  const { t, dir, lang } = useI18n()
+  const { settings } = useSettings()
   const [paused, setPaused] = useState(false)
+  const [isInView, setIsInView] = useState(false)
+  const sectionRef = useRef(null)
   const [videoTeacher, setVideoTeacher] = useState(null)
+  const [photoTeacher, setPhotoTeacher] = useState(null)
+  const [openShareMenu, setOpenShareMenu] = useState(null)
+  const [copiedTeacher, setCopiedTeacher] = useState(null)
+  const [shareMenuStyle, setShareMenuStyle] = useState(null)
+  const shareButtonRef = useRef(null)
+  const shareMenuRef = useRef(null)
+  const skipAutoScrollCloseRef = useRef(false)
   const { data } = useQuery(
     async () => unwrap(await supabase.from('profiles').select('id, full_name, avatar_url, headline, youtube_url, courses:courses!courses_teacher_id_fkey(id, status)').eq('role', 'teacher').eq('show_on_home', true)),
     [],
@@ -899,7 +943,6 @@ function Teachers({ counts }) {
     })
     .filter((p) => p.courseCount > 0)
     .sort((a, b) => b.learners - a.learners || b.courseCount - a.courseCount)
-    .slice(0, 8)
   const featuredTeachers = (featuredData || []).map((p) => ({
     id: `featured-${p.id}`,
     full_name: p.name,
@@ -908,72 +951,246 @@ function Teachers({ counts }) {
     youtube_url: p.youtube_url,
     isFeatured: true,
   }))
-  const teachers = [...featuredTeachers, ...profileTeachers].slice(0, 8)
+  const teachers = [...featuredTeachers, ...profileTeachers]
   const { trackRef, active, stops, goTo, onScroll } = useCarouselTrack(dir, teachers.length)
-  const cardBasis = teachers.length === 2 ? 'sm:basis-[52%] md:basis-[52%] xl:basis-[52%]' : 'md:basis-[34%] xl:basis-[26%]'
+  const cardBasis = teachers.length === 2 ? 'sm:basis-[52%] md:basis-[52%] xl:basis-[52%]' : 'sm:basis-[40%] md:basis-[34%] xl:basis-[26%]'
 
   useEffect(() => {
-    if (paused || stops.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const section = sectionRef.current
+    if (!section) return
+    const observer = new IntersectionObserver(([entry]) => setIsInView(entry.isIntersecting), { threshold: 0.1 })
+    observer.observe(section)
+    return () => observer.disconnect()
+  }, [teachers.length])
+
+  useEffect(() => {
+    if (!isInView || window.location.hash.startsWith('#teacher-') || paused || videoTeacher || photoTeacher || openShareMenu || stops.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const id = setInterval(() => {
       if (!document.hidden) goTo(active + 1)
     }, 5000)
     return () => clearInterval(id)
-  }, [active, goTo, paused, stops.length])
+  }, [active, goTo, isInView, openShareMenu, paused, photoTeacher, stops.length, videoTeacher])
 
-  if (!teachers.length) return null
+  useEffect(() => {
+    const teacherHash = window.location.hash.match(/^#teacher-(.+)$/)?.[1]
+    if (!teacherHash) return
+    window.requestAnimationFrame(() => {
+      document.getElementById(`teacher-${teacherHash}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }, [teachers.length])
+
+  useEffect(() => {
+    if (!openShareMenu) return
+    const closeOnOutsideClick = (event) => {
+      if (!shareButtonRef.current?.contains(event.target) && !shareMenuRef.current?.contains(event.target)) {
+        setOpenShareMenu(null)
+      }
+    }
+    const closeOnKey = (event) => {
+      if (event.key === 'Escape') setOpenShareMenu(null)
+    }
+    const closeOnResize = () => setOpenShareMenu(null)
+    const closeOnScroll = () => {
+      if (!skipAutoScrollCloseRef.current) setOpenShareMenu(null)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnKey)
+    window.addEventListener('resize', closeOnResize)
+    window.addEventListener('scroll', closeOnScroll, true)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnKey)
+      window.removeEventListener('resize', closeOnResize)
+      window.removeEventListener('scroll', closeOnScroll, true)
+    }
+  }, [openShareMenu])
+
+  if (!teachers.length || settings.home_teachers_enabled === 'false') return null
+  const title = settings[`home_teachers_title_${lang}`] || t('home.teachers.title')
+  const description = settings[`home_teachers_description_${lang}`] || t('home.teachers.description')
+  const joinLabel = settings[`home_teachers_join_${lang}`] || t('home.teachers.join')
+  const joinUrl = settings.home_teachers_join_url || '/teach'
+  const getTeacherShareUrl = (teacher) => `${window.location.origin}/share/teacher/${encodeURIComponent(teacher.id)}?preview=2`
+  const toggleTeacherShareMenu = (teacher, button) => {
+    if (openShareMenu === teacher.id) {
+      setOpenShareMenu(null)
+      return
+    }
+    let rect = button.getBoundingClientRect()
+    const menuWidth = 208
+    const menuMaxHeight = Math.min(320, window.innerHeight - 24)
+    const targetButtonTop = menuMaxHeight + 16
+    const scrollOffset = Math.min(window.scrollY, Math.max(0, targetButtonTop - rect.top))
+    if (scrollOffset > 0) {
+      skipAutoScrollCloseRef.current = true
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => { skipAutoScrollCloseRef.current = false })
+      })
+      window.scrollBy(0, -scrollOffset)
+      rect = button.getBoundingClientRect()
+    }
+    const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8))
+    const top = rect.top - 8
+    const availableHeight = Math.max(1, Math.min(menuMaxHeight, rect.top - 16))
+    shareButtonRef.current = button
+    setShareMenuStyle({
+      position: 'fixed',
+      left: `${left}px`,
+      top: `${top}px`,
+      transform: 'translateY(-100%)',
+      width: `${menuWidth}px`,
+      maxHeight: `${availableHeight}px`,
+      overflowY: 'auto',
+    })
+    setOpenShareMenu(teacher.id)
+  }
+  const openShareLink = (url) => window.open(url, '_blank', 'noopener,noreferrer')
+  const copyTeacherLink = async (teacher) => {
+    const shareUrl = getTeacherShareUrl(teacher)
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+    } catch {
+      const input = document.createElement('textarea')
+      input.value = shareUrl
+      input.style.position = 'fixed'
+      input.style.opacity = '0'
+      document.body.appendChild(input)
+      input.select()
+      document.execCommand('copy')
+      input.remove()
+    }
+    setCopiedTeacher(teacher.id)
+    window.setTimeout(() => setCopiedTeacher(null), 2000)
+  }
+  const nativeShareTeacher = async (teacher) => {
+    const shareUrl = getTeacherShareUrl(teacher)
+    if (navigator.share) {
+      await navigator.share({ title: teacher.full_name, text: teacher.headline || teacher.full_name, url: shareUrl })
+    }
+  }
   return (
     <>
     <section
+      ref={sectionRef}
       className={SECTION}
       aria-roledescription="carousel"
-      aria-label={t('home.teachers.carousel')}
+      aria-label={title}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onTouchStart={() => setPaused(true)}
+      onTouchEnd={() => setPaused(false)}
+      onTouchCancel={() => setPaused(false)}
     >
-      <SectionHeading title={t('home.teachers.title')} description={t('home.teachers.description')} action={<ViewAll to="/teach">{t('home.teachers.join')}</ViewAll>} />
+      <SectionHeading title={title} description={description} action={<ViewAll to={joinUrl}>{joinLabel}</ViewAll>} />
       <div
         ref={trackRef}
         onScroll={onScroll}
         dir={dir}
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:-mx-6 sm:px-6 md:mx-0 md:px-0"
+        className="no-scrollbar -mx-4 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:-mx-6 sm:px-6 md:mx-0 md:px-0"
       >
         {teachers.map((p, index) => (
-          <article key={p.id} role="group" aria-roledescription="slide" aria-label={t('home.teachers.slide', { n: index + 1, total: teachers.length })} className={cn('flex shrink-0 basis-[62%] snap-start flex-col rounded-lg border border-slate-200 bg-white p-4 text-center transition hover:shadow-lift sm:basis-[40%]', cardBasis)}>
-            {toYouTubeEmbedUrl(p.youtube_url) ? (
-              <button
-                type="button"
-                onClick={() => setVideoTeacher(p)}
-                aria-label={t('home.teachers.watchVideo', { name: p.full_name })}
-                className="group relative block aspect-[4/5] w-full overflow-hidden rounded-md bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
-              >
-                {p.avatar_url ? (
-                  <img src={p.avatar_url} alt="" className="h-full w-full object-cover" />
-                ) : (
+          <article id={`teacher-${encodeURIComponent(p.id)}`} key={p.id} role="group" aria-roledescription="slide" aria-label={t('home.teachers.slide', { n: index + 1, total: teachers.length })} className={cn('relative flex shrink-0 basis-full snap-center flex-col items-center rounded-lg border border-slate-200 bg-white p-4 text-center transition hover:shadow-lift', cardBasis)}>
+            <div className="relative w-full">
+              {toYouTubeEmbedUrl(p.youtube_url) ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setVideoTeacher(p)}
+                    aria-label={t('home.teachers.watchVideo', { name: p.full_name })}
+                    className="group relative block aspect-[4/5] w-full overflow-hidden rounded-md bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                  >
+                    {p.avatar_url ? (
+                      <img src={p.avatar_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-100 to-brand-50">
+                        <Avatar name={p.full_name} size="xl" className="ring-4 ring-white" />
+                      </span>
+                    )}
+                    <span aria-hidden className="absolute inset-0 flex items-center justify-center bg-slate-900/0 text-white transition group-hover:bg-slate-900/25 group-focus-visible:bg-slate-900/25">
+                      <CirclePlay className="h-12 w-12 drop-shadow-lg" />
+                    </span>
+                  </button>
+                  {p.avatar_url && (
+                    <button
+                      type="button"
+                      onClick={() => setPhotoTeacher(p)}
+                      aria-label={t('home.teachers.zoomPhoto', { name: p.full_name })}
+                      className="absolute end-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                    >
+                      <ZoomIn className="h-5 w-5" />
+                    </button>
+                  )}
+                </>
+              ) : p.avatar_url ? (
+                <button
+                  type="button"
+                  onClick={() => setPhotoTeacher(p)}
+                  aria-label={t('home.teachers.zoomPhoto', { name: p.full_name })}
+                  className="group relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden rounded-md bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                >
+                  <img src={p.avatar_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  <span aria-hidden className="absolute end-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow">
+                    <ZoomIn className="h-5 w-5" />
+                  </span>
+                </button>
+              ) : (
+                <div className="aspect-[4/5] w-full overflow-hidden rounded-md bg-slate-100">
                   <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-100 to-brand-50">
                     <Avatar name={p.full_name} size="xl" className="ring-4 ring-white" />
                   </span>
-                )}
-                <span aria-hidden className="absolute inset-0 flex items-center justify-center bg-slate-900/0 text-white transition group-hover:bg-slate-900/25 group-focus-visible:bg-slate-900/25">
-                  <CirclePlay className="h-12 w-12 drop-shadow-lg" />
-                </span>
-              </button>
-            ) : (
-              <div className="aspect-[4/5] w-full overflow-hidden rounded-md bg-slate-100">
-                {p.avatar_url ? (
-                  <img src={p.avatar_url} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-100 to-brand-50">
-                    <Avatar name={p.full_name} size="xl" className="ring-4 ring-white" />
-                  </span>
+                </div>
+              )}
+            </div>
+            <div className="relative mt-3 w-full text-center">
+              <h3 dir="auto" title={p.full_name} className="w-full truncate px-8 text-center text-xl font-extrabold leading-snug text-slate-900">{p.full_name}</h3>
+              <div className="absolute end-0 top-0">
+                <button
+                  type="button"
+                  onClick={(event) => toggleTeacherShareMenu(p, event.currentTarget)}
+                  aria-label={t('home.teachers.share', { name: p.full_name })}
+                  aria-expanded={openShareMenu === p.id}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <EllipsisVertical className="h-5 w-5" />
+                </button>
+                {openShareMenu === p.id && createPortal(
+                  <div ref={shareMenuRef} role="menu" style={shareMenuStyle} className="z-[100] rounded-xl border border-slate-200 bg-white p-2 text-start shadow-xl">
+                  {[
+                    ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getTeacherShareUrl(p))}`],
+                    ['WhatsApp', `https://wa.me/?text=${encodeURIComponent(`${p.full_name} ${getTeacherShareUrl(p)}`)}`],
+                    ['X', `https://twitter.com/intent/tweet?text=${encodeURIComponent(p.full_name)}&url=${encodeURIComponent(getTeacherShareUrl(p))}`],
+                    ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(getTeacherShareUrl(p))}`],
+                    ['Telegram', `https://t.me/share/url?url=${encodeURIComponent(getTeacherShareUrl(p))}&text=${encodeURIComponent(p.full_name)}`],
+                  ].map(([label, url]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { openShareLink(url); setOpenShareMenu(null) }}
+                      className="block w-full rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                  <button type="button" role="menuitem" onClick={() => { nativeShareTeacher(p).catch(() => {}); setOpenShareMenu(null) }} className="block w-full rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700">Instagram / TikTok / {t('common.more')}</button>
+                  <button type="button" role="menuitem" onClick={() => copyTeacherLink(p)} className="block w-full rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700">
+                    {copiedTeacher === p.id ? t('common.copied') : t('home.teachers.copyLink')}
+                  </button>
+                  </div>,
+                  document.body,
+                  p.id,
                 )}
               </div>
-            )}
-            <h3 dir="auto" className="mt-2 font-semibold text-slate-900">{p.full_name}</h3>
-            {p.headline && <p dir="auto" className="mt-1 line-clamp-2 text-sm text-slate-600">{p.headline}</p>}
+            </div>
+            <p dir="auto" title={p.headline || ''} className="mt-0.5 min-h-4 w-full truncate text-center text-sm font-semibold leading-4 text-slate-700">{p.headline || '\u00a0'}</p>
             {!p.isFeatured && (
-              <p className="mt-auto flex flex-wrap justify-center gap-x-1.5 pt-3 text-xs text-slate-500">
+              <Button to={`/teachers/${p.id}`} variant="outline" size="sm" className="mt-2">
+                {t('home.teachers.viewProfile')} <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+              </Button>
+            )}
+            {!p.isFeatured && (
+              <p className="mt-2 flex w-full flex-wrap justify-center gap-x-1.5 text-center text-xs text-slate-500">
                 <span>{t('home.categories.courseCount', { count: p.courseCount })}</span>
                 {p.learners > 0 && <span>· {t('course.learners', { count: p.learners })}</span>}
               </p>
@@ -987,9 +1204,11 @@ function Teachers({ counts }) {
             <ChevronLeft className="h-5 w-5 rtl:-scale-x-100" />
           </button>
           <div className="flex items-center justify-center gap-2">
-            {stops.map((stop, i) => (
-              <button key={stop} type="button" onClick={() => { setPaused(true); goTo(i) }} aria-label={t('home.teachers.goTo', { n: i + 1 })} aria-current={active === i} className={cn('h-2 rounded-full transition-all', active === i ? 'w-7 bg-slate-800' : 'w-2 bg-slate-300 hover:bg-slate-400')} />
-            ))}
+            {stops.map((stop, i) => {
+              return (
+                <button key={stop} type="button" onClick={() => { setPaused(true); goTo(i) }} aria-label={t('home.teachers.goTo', { n: i + 1 })} aria-current={active === i} className={cn('h-2 rounded-full transition-all', active === i ? 'w-7 bg-slate-800' : 'w-2 bg-slate-300 hover:bg-slate-400')} />
+              )
+            })}
           </div>
           <button type="button" onClick={() => { setPaused(true); goTo(active + 1) }} aria-label={t('home.teachers.next')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-brand-300 hover:text-brand-600">
             <ChevronRight className="h-5 w-5 rtl:-scale-x-100" />
@@ -1000,18 +1219,26 @@ function Teachers({ counts }) {
     <Modal open={!!videoTeacher} onClose={() => setVideoTeacher(null)} title={t('home.teachers.videoTitle', { name: videoTeacher?.full_name || '' })} size="xl">
       {videoTeacher && <VideoEmbed url={videoTeacher.youtube_url} title={t('home.teachers.videoTitle', { name: videoTeacher.full_name })} />}
     </Modal>
+    <Modal open={!!photoTeacher} onClose={() => setPhotoTeacher(null)} title={t('home.teachers.zoomPhoto', { name: photoTeacher?.full_name || '' })} size="xl">
+      {photoTeacher?.avatar_url && <img src={photoTeacher.avatar_url} alt={photoTeacher.full_name} className="mx-auto max-h-[75vh] max-w-full object-contain" />}
+    </Modal>
     </>
   )
 }
 
 function Reviews({ reviews }) {
   const { t } = useI18n()
-  if (!reviews?.length) return null
+  const [open, setOpen] = useState(false)
   return (
     <section className={SECTION}>
-      <SectionHeading title={t('home.reviews.title')} description={t('home.reviews.description')} />
-      <Rail className="md:grid-cols-2 lg:grid-cols-4">
-        {reviews.map((r) => (
+      <SectionHeading
+        title={t('home.reviews.title')}
+        description={t('home.reviews.description')}
+        action={<Button variant="outline" onClick={() => setOpen(true)}><MessageSquareQuote className="h-4 w-4" /> {t('home.reviews.submit')}</Button>}
+      />
+      {reviews?.length ? (
+        <Rail className="md:grid-cols-2 lg:grid-cols-4">
+          {reviews.map((r) => (
           <figure key={r.id} className={cn(RAIL_ITEM, 'flex basis-[85%] flex-col rounded-lg border border-slate-200 bg-white p-5 sm:basis-[60%]')}>
             <div className="flex items-center gap-3">
               <Avatar src={r.photo_url} name={r.name} size="lg" />
@@ -1028,8 +1255,12 @@ function Reviews({ reviews }) {
               “{r.quote}”
             </blockquote>
           </figure>
-        ))}
-      </Rail>
+          ))}
+        </Rail>
+      ) : (
+        <p className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">{t('home.reviews.empty')}</p>
+      )}
+      <FeedbackModal open={open} onClose={() => setOpen(false)} />
     </section>
   )
 }
@@ -1059,22 +1290,46 @@ function Faq({ items }) {
 }
 
 function BottomCta() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const { settings } = useSettings()
   const { user } = useAuth()
+  if (settings.home_cta_enabled === 'false') return null
+
+  const title = settings[`home_cta_title_${lang}`] || t('home.cta.title')
+  const text = settings[`home_cta_text_${lang}`] || t('home.cta.text')
+  const joinLabel = settings[`home_cta_join_${lang}`] || t('home.banner.cta')
+  const donateLabel = settings[`home_cta_donate_${lang}`] || t('home.mission.donate')
+  const joinUrl = settings.home_cta_join_url || '/signup'
+  const donateUrl = settings.home_cta_donate_url || '/donate'
+  const adImageUrl = settings.home_cta_ad_image_url
+  const adUrl = settings.home_cta_ad_url || ''
+  const internalAdUrl = adUrl.startsWith('/') && !adUrl.startsWith('//') && !adUrl.includes('\\')
+  const externalAdUrl = /^https:\/\//i.test(adUrl)
+  const adImage = adImageUrl && (
+    <img src={adImageUrl} alt={title} className="max-h-64 w-full rounded-xl object-cover shadow-lg" />
+  )
+
   return (
     <section className="container-page py-12 md:py-16">
       <div className="relative overflow-hidden rounded-2xl bg-brand-600 px-6 py-10 text-white sm:px-12 sm:py-12">
         <div className="absolute -bottom-24 -end-10 h-72 w-72 rounded-full bg-brand-500/60" />
         <div className="absolute -top-16 end-48 h-40 w-40 rounded-full bg-brand-800/50" />
-        <div className="relative max-w-2xl">
-          <h2 className="text-xl font-semibold leading-snug text-white sm:text-3xl">{t('home.cta.title')}</h2>
-          <p className="mt-3 text-brand-100">{t('home.cta.text')}</p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            {!user && <Button to="/signup" variant="white" size="lg">{t('home.banner.cta')}</Button>}
-            <Button to="/donate" size="lg" className="bg-transparent text-white ring-1 ring-inset ring-white/70 hover:bg-white/10">
-              <Heart className="h-5 w-5" /> {t('home.mission.donate')}
-            </Button>
+        <div className="relative grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(240px,0.7fr)] md:items-center">
+          <div className="min-w-0 max-w-2xl">
+            <h2 className="text-xl font-semibold leading-snug text-white sm:text-3xl">{title}</h2>
+            <MobileMoreText className="mt-3 max-w-2xl text-brand-100" moreClassName="text-white hover:text-brand-100">{text}</MobileMoreText>
+            <div className="mt-7 flex flex-wrap gap-3">
+              {!user && <Button to={joinUrl} variant="white" size="lg">{joinLabel}</Button>}
+              <Button to={donateUrl} size="lg" className="bg-transparent text-white ring-1 ring-inset ring-white/70 hover:bg-white/10">
+                <Heart className="h-5 w-5" /> {donateLabel}
+              </Button>
+            </div>
           </div>
+          {adImage && (externalAdUrl
+            ? <a href={adUrl} target="_blank" rel="noopener noreferrer" aria-label={title}>{adImage}</a>
+            : internalAdUrl
+              ? <Link to={adUrl} aria-label={title}>{adImage}</Link>
+              : adImage)}
         </div>
       </div>
     </section>
@@ -1091,28 +1346,42 @@ export default function Home() {
   }, [])
   // Admin-managed home content. Filter on published explicitly: admins can also read hidden rows.
   const { lang } = useI18n()
-  const { data: content, error: contentError } = useQuery(async () => {
-    const tables = ['home_slides', 'partners', 'testimonials', 'faqs']
-    const results = await Promise.all(tables.map((table) => supabase.from(table).select('*').eq('published', true).order('sort_order').order('created_at')))
-    const [slides, partners, reviews, faqs] = results.map(unwrap)
-    return { slides, partners, reviews, faqs }
+  const { data: slides, error: slidesError } = useQuery(async () => unwrap(
+    await supabase.from('home_slides').select('*').eq('published', true).order('sort_order').order('created_at'),
+  ), [])
+  const { data: content } = useQuery(async () => {
+    const tables = ['partners', 'testimonials', 'faqs']
+    const results = await Promise.all(tables.map((table) => {
+      let query = supabase.from(table).select('*').eq('published', true)
+      if (table === 'testimonials') query = query.eq('approved', true)
+      return query.order('sort_order').order('created_at')
+    }))
+    const [partners, reviews, faqs] = results.map(unwrap)
+    return { partners, reviews, faqs }
   }, [])
   const inLang = (rows) => rows?.filter((r) => !r.lang || r.lang === lang)
+  const localizedSlides = slides ? inLang(slides) : []
+  const homeSlides = slidesError
+    ? []
+    : slides === null
+      ? undefined
+      : localizedSlides.length
+        ? localizedSlides
+        : DEFAULT_HOME_SLIDES[lang] || DEFAULT_HOME_SLIDES.en
   const courses = data?.courses || []
   const counts = data?.counts || {}
   return (
     <>
-      <HeroCarousel items={contentError ? [] : inLang(content?.slides)} />
-      <NewAndPopular courses={courses} counts={counts} />
-      <YouTubeVideos />
+      <HeroCarousel items={homeSlides} />
       <ExploreCategories courses={courses} />
-      <CourseGrid courses={courses} counts={counts} />
       <Teachers counts={counts} />
+      <YouTubeVideos />
+      <BottomCta />
+      <CourseGrid courses={courses} counts={counts} />
       <ImpactStats />
       <Reviews reviews={inLang(content?.reviews)} />
       <LatestPosts />
       <Organizations orgs={content?.partners} />
-      <BottomCta />
     </>
   )
 }

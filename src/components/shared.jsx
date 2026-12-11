@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -13,7 +13,7 @@ import { unwrap, useQuery } from '../lib/useQuery'
 import { DEFAULT_CATEGORIES } from '../lib/constants'
 import { cn, errorMessage, formatMinutes, levelLabel, toEmbedUrl } from '../lib/utils'
 import { LANGUAGES, useI18n } from '../lib/i18n'
-import { Avatar, Button, Modal, PageLoader } from './ui'
+import { Avatar, Button, Input, Modal, PageLoader, Textarea } from './ui'
 
 export function Logo({ className, light = false }) {
   return (
@@ -236,6 +236,94 @@ export function ImageUpload({ value, onChange, folder = 'uploads', aspect = 'asp
       )}
       <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={handle} />
     </div>
+  )
+}
+
+export function FeedbackModal({ open, onClose }) {
+  const { t, lang } = useI18n()
+  const [form, setForm] = useState({ name: '', role: '', quote: '', photo_url: '' })
+  const [busy, setBusy] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [sent, setSent] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    setSent(false)
+  }, [open])
+
+  const uploadPhoto = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return toast.error(t('upload.invalidType'))
+    if (file.size > 5 * 1024 * 1024) return toast.error(t('upload.tooLarge'))
+    setUploading(true)
+    try {
+      const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+      const path = `public/testimonials/${crypto.randomUUID()}.${ext}`
+      const { error } = await supabase.storage.from('media').upload(path, file, { cacheControl: '3600', upsert: false })
+      if (error) throw error
+      const photoUrl = supabase.storage.from('media').getPublicUrl(path).data.publicUrl
+      setForm((prev) => ({ ...prev, photo_url: photoUrl }))
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setUploading(false)
+      event.target.value = ''
+    }
+  }
+
+  const submit = async (event) => {
+    event.preventDefault()
+    if (!form.name.trim()) return toast.error(t('home.reviews.nameRequired'))
+    if (!form.quote.trim()) return toast.error(t('home.reviews.quoteRequired'))
+    setBusy(true)
+    const { error } = await supabase.from('testimonials').insert({
+      name: form.name.trim(),
+      role: form.role.trim() || null,
+      quote: form.quote.trim(),
+      photo_url: form.photo_url || null,
+      rating: 5,
+      lang,
+      sort_order: 1000,
+      published: false,
+      approved: false,
+    })
+    setBusy(false)
+    if (error) return toast.error(errorMessage(error))
+    setSent(true)
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t('home.reviews.modalTitle')}
+      size="md"
+      footer={!sent ? <><Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button><Button type="submit" form="feedback-form" loading={busy}>{t('home.reviews.submitButton')}</Button></> : null}
+    >
+      {sent ? (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-6 text-center text-sm text-emerald-800">
+          {t('home.reviews.thanks')}
+        </div>
+      ) : (
+        <form id="feedback-form" onSubmit={submit} className="space-y-4">
+          <Input label={t('home.reviews.name')} required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <Input label={t('home.reviews.role')} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} />
+          <Textarea label={t('home.reviews.quote')} required rows={5} value={form.quote} onChange={(e) => setForm({ ...form, quote: e.target.value })} />
+          <div>
+            <p className="mb-2 text-sm font-medium text-slate-700">{t('home.reviews.photo')} <span className="font-normal text-slate-400">({t('home.reviews.optional')})</span></p>
+            {form.photo_url && <img src={form.photo_url} alt="" className="mb-3 h-20 w-20 rounded-full object-cover ring-1 ring-slate-200" />}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              onChange={uploadPhoto}
+              disabled={uploading}
+              className="block w-full text-sm text-slate-600 file:me-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700"
+            />
+          </div>
+        </form>
+      )}
+    </Modal>
   )
 }
 

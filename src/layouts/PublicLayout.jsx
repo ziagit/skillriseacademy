@@ -189,7 +189,7 @@ function Navbar() {
           <button className="-ms-2 rounded-md p-2 text-slate-700 hover:bg-slate-100 md:hidden" onClick={() => toggle('menu')} aria-label={t('nav.toggleMenu')} aria-expanded={panel === 'menu'}>
             {panel === 'menu' ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
-          <Logo className="[&_img]:h-8 md:[&_img]:h-9" />
+          <Logo className="[&_img]:h-7 md:[&_img]:h-9" />
           <div className="hidden md:block">
             <ExploreMenu />
           </div>
@@ -213,9 +213,12 @@ function Navbar() {
               </>
             )}
           </div>
-          <button className="-me-2 ms-auto rounded-md p-2 text-slate-700 hover:bg-slate-100 md:hidden" onClick={() => toggle('search')} aria-label={t('nav.search')} aria-expanded={panel === 'search'}>
-            {panel === 'search' ? <X className="h-6 w-6" /> : <Search className="h-6 w-6" />}
-          </button>
+          <div className="ms-auto flex items-center gap-1 md:hidden">
+            <LanguageSwitcher className="h-8 [&_button]:px-0.5" />
+            <button className="-me-2 rounded-md p-2 text-slate-700 hover:bg-slate-100" onClick={() => toggle('search')} aria-label={t('nav.search')} aria-expanded={panel === 'search'}>
+              {panel === 'search' ? <X className="h-6 w-6" /> : <Search className="h-6 w-6" />}
+            </button>
+          </div>
         </div>
       </div>
       {panel === 'search' && (

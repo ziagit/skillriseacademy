@@ -1,12 +1,38 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Pencil, Plus, Tags, Trash2 } from 'lucide-react'
+import { useSettings } from '../../context/SettingsContext'
 import { supabase } from '../../lib/supabase'
 import { unwrap, useQuery } from '../../lib/useQuery'
 import { cn, errorMessage, slugify } from '../../lib/utils'
-import { useI18n } from '../../lib/i18n'
+import { LANGUAGES, useI18n } from '../../lib/i18n'
 import { CATEGORY_COLORS, CATEGORY_ICONS, CategoryIcon, categoryColor, useConfirm } from '../../components/shared'
-import { Button, Card, EmptyState, Input, Modal, PageHeader, PageLoader, Textarea } from '../../components/ui'
+import { Button, Card, Checkbox, EmptyState, Input, Modal, PageHeader, PageLoader, Textarea } from '../../components/ui'
+
+const HOME_CATEGORIES_SETTING_KEYS = [
+  ...Object.keys(LANGUAGES).flatMap((lang) => [
+    `home_categories_title_${lang}`,
+    `home_categories_description_${lang}`,
+    `home_categories_button_${lang}`,
+  ]),
+  'home_categories_button_url',
+  'home_categories_enabled',
+]
+const HOME_CATEGORIES_DEFAULTS = {
+  ...Object.keys(LANGUAGES).reduce((settings, lang) => {
+    const categories = LANGUAGES[lang].messages.home.categories
+    settings[`home_categories_title_${lang}`] = categories.exploreTitle
+    settings[`home_categories_description_${lang}`] = categories.description
+    settings[`home_categories_button_${lang}`] = categories.all
+    return settings
+  }, {}),
+  home_categories_button_url: '/courses',
+  home_categories_enabled: 'true',
+}
+
+function isInternalPath(path) {
+  return path.startsWith('/') && !path.startsWith('//') && !path.includes('\\')
+}
 
 export default function AdminCategories() {
   const { t } = useI18n()
@@ -25,6 +51,7 @@ export default function AdminCategories() {
   return (
     <>
       <PageHeader title={t('portalNav.categories')} description={t('admin.cats.description')} actions={<Button onClick={() => setModal({})}><Plus className="h-4 w-4" /> {t('admin.cats.new')}</Button>} />
+      <HomeCategoriesSectionSettings />
       {data.length === 0 ? (
         <EmptyState icon={Tags} title={t('admin.cats.empty')} action={<Button onClick={() => setModal({})}>{t('admin.cats.create')}</Button>} />
       ) : (
@@ -52,6 +79,103 @@ export default function AdminCategories() {
       )}
       <CategoryModal state={modal} nextOrder={data.length + 1} onClose={() => setModal(null)} onSaved={reload} />
     </>
+  )
+}
+
+function HomeCategoriesSectionSettings() {
+  const { t } = useI18n()
+  const { reload: reloadSettings } = useSettings()
+  const [form, setForm] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const { data, loading, error, reload } = useQuery(async () => {
+    const rows = unwrap(await supabase.from('site_settings').select('key, value').in('key', HOME_CATEGORIES_SETTING_KEYS))
+    return {
+      ...HOME_CATEGORIES_DEFAULTS,
+      ...Object.fromEntries(rows.map(({ key, value }) => [key, value ?? ''])),
+    }
+  }, [])
+
+  useEffect(() => {
+    if (data) setForm(data)
+  }, [data])
+
+  if (loading) return null
+  if (error) return <p role="alert" className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{errorMessage(error)}</p>
+  if (!form) return null
+
+  const save = async (event) => {
+    event.preventDefault()
+    const buttonUrl = form.home_categories_button_url.trim()
+    if (!isInternalPath(buttonUrl)) {
+      toast.error(t('admin.cats.homeSection.invalidUrl'))
+      return
+    }
+
+    setBusy(true)
+    const updatedAt = new Date().toISOString()
+    const rows = HOME_CATEGORIES_SETTING_KEYS.map((key) => ({
+      key,
+      value: String(key === 'home_categories_button_url' ? buttonUrl : form[key] ?? '').trim(),
+      updated_at: updatedAt,
+    }))
+    const { error: saveError } = await supabase.from('site_settings').upsert(rows)
+    setBusy(false)
+    if (saveError) return toast.error(errorMessage(saveError))
+    toast.success(t('admin.home.saved'))
+    reloadSettings()
+    reload()
+  }
+
+  return (
+    <Card className="mb-6">
+      <form onSubmit={save} className="space-y-5 p-5">
+        <div>
+          <h2 className="font-semibold text-slate-900">{t('admin.cats.homeSection.title')}</h2>
+          <p className="mt-1 text-sm text-slate-500">{t('admin.cats.homeSection.description')}</p>
+        </div>
+        <Checkbox
+          label={t('admin.cats.homeSection.show')}
+          checked={form.home_categories_enabled !== 'false'}
+          onChange={(event) => setForm({ ...form, home_categories_enabled: String(event.target.checked) })}
+        />
+        <div className="grid gap-5 lg:grid-cols-2">
+          {Object.keys(LANGUAGES).map((lang) => (
+            <div key={lang} className="space-y-4 rounded-lg border border-slate-200 p-4">
+              <h3 className="font-medium text-slate-800">{LANGUAGES[lang].label}</h3>
+              <Input
+                label={t('admin.cats.homeSection.titleField')}
+                dir="auto"
+                value={form[`home_categories_title_${lang}`]}
+                onChange={(event) => setForm({ ...form, [`home_categories_title_${lang}`]: event.target.value })}
+              />
+              <Textarea
+                label={t('admin.cats.homeSection.descriptionField')}
+                rows={3}
+                dir="auto"
+                value={form[`home_categories_description_${lang}`]}
+                onChange={(event) => setForm({ ...form, [`home_categories_description_${lang}`]: event.target.value })}
+              />
+              <Input
+                label={t('admin.cats.homeSection.buttonField')}
+                dir="auto"
+                value={form[`home_categories_button_${lang}`]}
+                onChange={(event) => setForm({ ...form, [`home_categories_button_${lang}`]: event.target.value })}
+              />
+            </div>
+          ))}
+        </div>
+        <Input
+          label={t('admin.cats.homeSection.linkField')}
+          hint={t('admin.cats.homeSection.linkHint')}
+          dir="ltr"
+          value={form.home_categories_button_url}
+          onChange={(event) => setForm({ ...form, home_categories_button_url: event.target.value })}
+        />
+        <div className="flex justify-end">
+          <Button type="submit" loading={busy}>{t('common.save')}</Button>
+        </div>
+      </form>
+    </Card>
   )
 }
 

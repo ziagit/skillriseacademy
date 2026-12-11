@@ -57,15 +57,18 @@ The keys are in Supabase under **Project Settings → API**. Never put the `serv
 ## 3. Deploy to Vercel
 
 1. Push this folder to a GitHub repository and import it in Vercel. Vercel auto-detects Vite: build `npm run build`, output `dist`.
-2. Add environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+2. Add environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. The server-side teacher classes API also needs `SUPABASE_SERVICE_ROLE_KEY`; keep this key server-only and never prefix it with `VITE_`.
 3. Add the domain `skillriseacademy.org` under **Settings → Domains**.
 
 `vercel.json` already rewrites all routes to `index.html`, so deep links like `/courses/my-course` work.
+
+Run the latest migration in `supabase/migrations/` to add class times and Zoom links to courses. The teacher board uses teacher profiles, courses, and course enrollments already in this project; the API exposes each enrolled student's email only to active teachers of that course and admins. The board uses sample data by default during local Vite development; deployed builds load `/api/teachers`.
 
 ## After launch
 
 - **Admin → Site settings**: add your donation link (PayPal, Stripe Payment Link, etc.) and/or bank details, contact info, and social links.
 - **Admin → Categories**: adjust the 10 starter categories.
+- **Admin → Classes & students**: review teacher schedules, Zoom links and enrolled students. Add each course's `class_time` and HTTPS `zoom_url` in the database.
 
 ## Notes
 

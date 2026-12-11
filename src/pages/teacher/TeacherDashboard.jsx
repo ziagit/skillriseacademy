@@ -7,6 +7,7 @@ import { timeAgo } from '../../lib/utils'
 import { useI18n } from '../../lib/i18n'
 import { CourseThumbnail } from '../../components/shared'
 import { Avatar, Button, Card, CardHeader, EmptyState, PageHeader, PageLoader, StatCard, StatusBadge } from '../../components/ui'
+import TeacherClassesBoard from '../shared/TeacherClassesBoard'
 
 export default function TeacherDashboard() {
   const { user } = useAuth()
@@ -44,6 +45,7 @@ export default function TeacherDashboard() {
           </>
         }
       />
+      <TeacherClassesBoard />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label={t('portalNav.myCourses')} value={t('common.number', { n: data.courses.length })} icon={BookOpen} to="/teacher/courses" />
         <StatCard label={t('teacher.dash.learners')} value={t('common.number', { n: data.students })} icon={Users} tone="violet" />

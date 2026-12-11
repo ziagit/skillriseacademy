@@ -41,6 +41,7 @@ create table public.testimonials (
   quote text not null,
   photo_url text,
   rating int not null default 5 check (rating between 1 and 5),
+  approved boolean not null default true,
   lang text check (lang in ('en', 'fa')),
   sort_order int not null default 0,
   published boolean not null default true,
