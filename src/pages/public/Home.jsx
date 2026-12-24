@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight, Award, BadgeCheck, BookOpen, ChevronDown, ChevronLeft, ChevronRight, CirclePlay, EllipsisVertical,
-  GraduationCap, Heart, Quote, Share2, Star, Users, X, ZoomIn, MessageSquareQuote,
+  Heart, Quote, Share2, Star, X, ZoomIn, MessageSquareQuote,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useSettings } from '../../context/SettingsContext'
@@ -372,32 +372,6 @@ function TeacherArt() {
         </div>
       </div>
     </div>
-  )
-}
-
-function ImpactStats() {
-  const { t } = useI18n()
-  const { data } = useQuery(async () => unwrap(await supabase.rpc('public_stats')), [])
-  const items = [
-    { icon: Users, label: t('home.stats.learners'), value: data?.students },
-    { icon: GraduationCap, label: t('home.stats.teachers'), value: data?.teachers },
-    { icon: BookOpen, label: t('home.stats.courses'), value: data?.courses },
-    { icon: BadgeCheck, label: t('home.stats.certificates'), value: data?.certificates },
-  ].filter((i) => i.value > 0)
-  if (!items.length) return null
-  return (
-    <section className={SECTION}>
-      <h2 className="text-center text-lg font-semibold sm:text-xl">{t('home.stats.title')}</h2>
-      <div className={cn('mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200', items.length === 3 ? 'grid-cols-3' : 'md:grid-cols-4')}>
-        {items.map((i) => (
-          <div key={i.label} className="flex flex-col items-center bg-white px-3 py-5 text-center sm:px-4 sm:py-6">
-            <i.icon className="h-6 w-6 text-brand-600" />
-            <p className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">{formatNumber(i.value)}</p>
-            <p className="text-sm text-slate-600">{i.label}</p>
-          </div>
-        ))}
-      </div>
-    </section>
   )
 }
 
@@ -1378,7 +1352,6 @@ export default function Home() {
       <YouTubeVideos />
       <BottomCta />
       <CourseGrid courses={courses} counts={counts} />
-      <ImpactStats />
       <Reviews reviews={inLang(content?.reviews)} />
       <LatestPosts />
       <Organizations orgs={content?.partners} />

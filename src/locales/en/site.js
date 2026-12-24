@@ -79,7 +79,6 @@ export default {
       empty: 'No learner reviews are available yet.',
     },
     stats: {
-      title: 'Join a growing community of learners and teachers',
       learners: 'Learners enrolled',
       teachers: 'Volunteer teachers',
       courses: 'Free courses',
