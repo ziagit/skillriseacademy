@@ -9,6 +9,7 @@ import { COURSE_CARD_SELECT, CourseCard, useCategories } from '../../components/
 import { Button, EmptyState, PageLoader, SearchInput } from '../../components/ui'
 
 const SORTS = ['best', 'popular', 'newest']
+const JOURNALISM_REGISTRATION_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSe8zay3FhXts7LlEhCG8eX3jATzMnUYcFMAms_TmcY4xLp5RA/viewform?usp=sharing&ouid=112457225260086677765'
 
 export default function Courses() {
   const { t } = useI18n()
@@ -100,6 +101,42 @@ export default function Courses() {
           <SearchInput value={search} onChange={onSearch} placeholder={t('courses.searchPlaceholder')} className="mt-6 max-w-xl [&_input]:h-11 [&_input]:rounded-full [&_input]:ps-10" />
         </div>
       </section>
+
+      {category === 'journalism' && (
+        <section className="container-page pt-8">
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
+            <div className="border-b border-slate-200 px-5 py-5 sm:px-7">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-brand-700">Online Registration</p>
+                  <h2 dir="rtl" className="mt-1 text-2xl font-bold text-slate-900">ثبت‌نام آنلاین</h2>
+                  <p dir="rtl" className="mt-2 text-sm leading-relaxed text-slate-600">
+                    برای ثبت‌نام در کورس‌های روزنامه‌نگاری، لطفاً این فرم را تکمیل کنید.
+                    <span className="block" dir="ltr">Complete this form to register for Journalism courses.</span>
+                  </p>
+                </div>
+                <a
+                  href={JOURNALISM_REGISTRATION_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  dir="ltr"
+                  className="inline-flex h-10 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700"
+                >
+                  Open in Google Forms
+                </a>
+              </div>
+            </div>
+            <div className="bg-slate-50 p-3 sm:p-5">
+              <iframe
+                title="Journalism Online Registration"
+                src={`${JOURNALISM_REGISTRATION_URL}&embedded=true`}
+                className="h-[720px] w-full rounded-lg border border-slate-200 bg-white"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="container-page grid gap-8 py-8 lg:grid-cols-[240px_1fr]">
         <aside className="hidden lg:block">
