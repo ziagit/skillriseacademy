@@ -205,6 +205,12 @@ export default {
     funded: '· funded by donors',
     continue: 'Continue learning',
     enroll: 'Enroll for free',
+    liveClass: 'Live class',
+    classTime: 'Class schedule',
+    joinZoom: 'Join on Zoom',
+    joinWhatsApp: 'Join WhatsApp',
+    notScheduled: 'Schedule will be announced',
+    promotionalBannerAlt: '{title} promotional banner',
   },
   about: {
     eyebrow: 'About SkillRise Academy',

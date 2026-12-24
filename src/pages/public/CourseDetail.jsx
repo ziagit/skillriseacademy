@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import {
-  Award, BarChart3, BookOpen, Check, ChevronDown, ChevronRight, CirclePlay, Clock, Globe, ListChecks, Lock, Users,
+  Award, BarChart3, BookOpen, CalendarDays, Check, ChevronDown, ChevronRight, CirclePlay, Clock, ExternalLink, Globe, ListChecks, Lock, MessageCircle, Users, Video,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
@@ -146,6 +146,17 @@ export default function CourseDetail() {
         </div>
       </div>
 
+      {course.promotional_banner_url && (
+        <div className="container-page pt-8">
+          <img
+            src={course.promotional_banner_url}
+            alt={t('courseDetail.promotionalBannerAlt', { title: course.title })}
+            className="w-full rounded-xl border border-slate-200 object-cover shadow-card"
+            loading="lazy"
+          />
+        </div>
+      )}
+
       {/* Section tabs */}
       <div className="sticky top-16 z-30 mt-8 border-b border-slate-200 bg-white md:top-[100px]">
         <nav className="container-page no-scrollbar flex gap-6 overflow-x-auto">
@@ -281,22 +292,53 @@ export default function CourseDetail() {
 
         {/* Certificate promo, like Coursera's "Earn a career certificate" box */}
         <aside>
-          <div className="sticky top-40 rounded-xl border border-slate-200 bg-white p-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-md bg-brand-50 text-brand-600">
-              <Award className="h-6 w-6" />
+          <div className="sticky top-40 space-y-6">
+            {(course.class_time || course.zoom_url || course.whatsapp_url) && (
+              <div className="rounded-xl border border-slate-200 bg-white p-6">
+                <div className="flex h-12 w-12 items-center justify-center rounded-md bg-brand-50 text-brand-600">
+                  <CalendarDays className="h-6 w-6" />
+                </div>
+                <h2 className="mt-4 text-xl font-semibold">{t('courseDetail.liveClass')}</h2>
+                <div className="mt-4 space-y-3 text-sm">
+                  <div className="flex items-start gap-2.5 text-slate-700">
+                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+                    <div>
+                      <p className="text-xs font-semibold uppercase text-slate-500">{t('courseDetail.classTime')}</p>
+                      <p dir="auto" className="mt-0.5 font-semibold text-slate-900">{course.class_time || t('courseDetail.notScheduled')}</p>
+                    </div>
+                  </div>
+                  {safeHttpsUrl(course.zoom_url) && (
+                    <a href={safeHttpsUrl(course.zoom_url)} target="_blank" rel="noopener noreferrer" dir="ltr" className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2.5 font-semibold text-brand-700 hover:border-brand-300 hover:bg-brand-50">
+                      <span className="flex items-center gap-2"><Video className="h-4 w-4" /> {t('courseDetail.joinZoom')}</span>
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  )}
+                  {safeHttpsUrl(course.whatsapp_url) && (
+                    <a href={safeHttpsUrl(course.whatsapp_url)} target="_blank" rel="noopener noreferrer" dir="ltr" className="flex items-center justify-between rounded-lg border border-emerald-200 px-3 py-2.5 font-semibold text-emerald-700 hover:bg-emerald-50">
+                      <span className="flex items-center gap-2"><MessageCircle className="h-4 w-4" /> {t('courseDetail.joinWhatsApp')}</span>
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+            <div className="rounded-xl border border-slate-200 bg-white p-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded-md bg-brand-50 text-brand-600">
+                <Award className="h-6 w-6" />
+              </div>
+              <h2 className="mt-4 text-xl font-semibold">{t('courseDetail.earnCert')}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{t('courseDetail.earnCertText')}</p>
+              <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
+                {[t('courseDetail.perk1'), t('courseDetail.perk2'), t('courseDetail.perk3')].map((p) => (
+                  <li key={p} className="flex gap-2.5">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> {p}
+                  </li>
+                ))}
+              </ul>
+              <Button className="mt-6 w-full" onClick={enroll} loading={enrolling} disabled={!isPublished && !enrolled}>
+                {enrolled ? t('courseDetail.continue') : t('courseDetail.enroll')}
+              </Button>
             </div>
-            <h2 className="mt-4 text-xl font-semibold">{t('courseDetail.earnCert')}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">{t('courseDetail.earnCertText')}</p>
-            <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
-              {[t('courseDetail.perk1'), t('courseDetail.perk2'), t('courseDetail.perk3')].map((p) => (
-                <li key={p} className="flex gap-2.5">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> {p}
-                </li>
-              ))}
-            </ul>
-            <Button className="mt-6 w-full" onClick={enroll} loading={enrolling} disabled={!isPublished && !enrolled}>
-              {enrolled ? t('courseDetail.continue') : t('courseDetail.enroll')}
-            </Button>
           </div>
         </aside>
       </div>
@@ -328,4 +370,14 @@ function Detail({ icon: Icon, title, text }) {
       <p className="font-semibold text-slate-900">{text}</p>
     </div>
   )
+}
+
+function safeHttpsUrl(value) {
+  if (typeof value !== 'string') return null
+  try {
+    const url = new URL(value.trim())
+    return url.protocol === 'https:' ? url.href : null
+  } catch {
+    return null
+  }
 }

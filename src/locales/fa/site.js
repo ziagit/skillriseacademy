@@ -205,6 +205,12 @@ export default {
     funded: '· با حمایت کمک‌کنندگان',
     continue: 'ادامهٔ یادگیری',
     enroll: 'ثبت‌نام رایگان',
+    liveClass: 'کلاس زنده',
+    classTime: 'زمان کلاس',
+    joinZoom: 'پیوستن از زوم',
+    joinWhatsApp: 'پیوستن به واتس‌اپ',
+    notScheduled: 'زمان آن به‌زودی اعلام می‌شود',
+    promotionalBannerAlt: 'بنر تبلیغاتی {title}',
   },
   about: {
     eyebrow: 'دربارهٔ آکادمی اسکیل‌رایز',

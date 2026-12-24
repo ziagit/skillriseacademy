@@ -121,6 +121,10 @@ function DetailsTab({ course, onSaved }) {
     level: course.level,
     language: course.language,
     thumbnail_url: course.thumbnail_url || '',
+    promotional_banner_url: course.promotional_banner_url || '',
+    class_time: course.class_time || '',
+    zoom_url: course.zoom_url || '',
+    whatsapp_url: course.whatsapp_url || '',
     description: course.description || '',
     outcomes: course.outcomes?.length ? course.outcomes : [''],
     requirements: course.requirements?.length ? course.requirements : [''],
@@ -185,6 +189,20 @@ function DetailsTab({ course, onSaved }) {
           <CardHeader title={t('teacher.editor.thumbnail')} description={t('teacher.editor.thumbnailHint')} />
           <div className="p-5">
             <ImageUpload value={form.thumbnail_url} onChange={(v) => setForm({ ...form, thumbnail_url: v })} folder="courses" />
+          </div>
+        </Card>
+        <Card>
+          <CardHeader title={t('teacher.editor.promotionalBanner')} description={t('teacher.editor.promotionalBannerHint')} />
+          <div className="p-5">
+            <ImageUpload value={form.promotional_banner_url} onChange={(v) => setForm({ ...form, promotional_banner_url: v })} folder="course-banners" />
+          </div>
+        </Card>
+        <Card>
+          <CardHeader title={t('teacher.editor.liveClass')} description={t('teacher.editor.liveClassHint')} />
+          <div className="space-y-5 p-5">
+            <Input label={t('teacher.editor.classTime')} value={form.class_time} onChange={set('class_time')} placeholder={t('teacher.editor.classTimePlaceholder')} />
+            <Input label={t('teacher.editor.zoomUrl')} dir="ltr" value={form.zoom_url} onChange={set('zoom_url')} placeholder="https://zoom.us/j/..." />
+            <Input label={t('teacher.editor.whatsappUrl')} dir="ltr" value={form.whatsapp_url} onChange={set('whatsapp_url')} placeholder="https://wa.me/..." />
           </div>
         </Card>
         <Card>
