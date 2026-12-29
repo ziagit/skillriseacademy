@@ -9,7 +9,7 @@ import { COURSE_CARD_SELECT, CourseCard, useCategories } from '../../components/
 import { Button, EmptyState, PageLoader, SearchInput } from '../../components/ui'
 
 const SORTS = ['best', 'popular', 'newest']
-const JOURNALISM_REGISTRATION_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSe8zay3FhXts7LlEhCG8eX3jATzMnUYcFMAms_TmcY4xLp5RA/viewform?usp=sharing&ouid=112457225260086677765'
+const JOURNALISM_REGISTRATION_EMBED_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSe8zay3FhXts7LlEhCG8eX3jATzMnUYcFMAms_TmcY4xLp5RA/viewform?embedded=true'
 
 export default function Courses() {
   const { t } = useI18n()
@@ -115,22 +115,13 @@ export default function Courses() {
                     <span className="block" dir="ltr">Complete this form to register for Journalism courses.</span>
                   </p>
                 </div>
-                <a
-                  href={JOURNALISM_REGISTRATION_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  dir="ltr"
-                  className="inline-flex h-10 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700"
-                >
-                  Open in Google Forms
-                </a>
               </div>
             </div>
             <div className="bg-slate-50 p-3 sm:p-5">
               <iframe
                 title="Journalism Online Registration"
-                src={`${JOURNALISM_REGISTRATION_URL}&embedded=true`}
-                className="h-[720px] w-full rounded-lg border border-slate-200 bg-white"
+                src={JOURNALISM_REGISTRATION_EMBED_URL}
+                className="h-[1000px] w-full rounded-lg border border-slate-200 bg-white"
                 loading="lazy"
               />
             </div>
